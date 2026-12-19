@@ -409,8 +409,9 @@ fn clear_translate_cache() -> usize {
 async fn check_for_update(
     app: AppHandle,
     endpoint: Option<String>,
+    current_version: Option<String>,
 ) -> Result<updater::UpdateStatus, String> {
-    updater::check_update(Some(app), endpoint).await
+    updater::check_update(Some(app), endpoint, current_version).await
 }
 
 #[tauri::command]
@@ -1134,7 +1135,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
                 let _ = app.emit("open-settings-tab", "about");
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Err(e) = updater::check_update(Some(handle), None).await {
+                    if let Err(e) = updater::check_update(Some(handle), None, None).await {
                         debug_log(format!("update: manual check failed: {e}"));
                     }
                 });
@@ -1343,7 +1344,7 @@ pub fn run() {
                         std::thread::sleep(Duration::from_secs(6));
                         let handle = update_handle;
                         tauri::async_runtime::spawn(async move {
-                            match updater::check_update(Some(handle), None).await {
+                            match updater::check_update(Some(handle), None, None).await {
                                 Ok(st) => debug_log(format!(
                                     "update: auto check done available={} latest={:?}",
                                     st.available, st.latest_version

@@ -419,7 +419,7 @@ function renderUpdateStatus(st) {
     status.textContent = st.error;
   } else if (st.available) {
     status.className = "update-status available";
-    status.textContent = `发现新版本 v${st.latest_version}（当前 v${cur}）`;
+    status.textContent = `发现新版本 v${st.latest_version}（当前 v${cur}）${st.force_update ? " · 强制更新" : ""}`;
   } else {
     status.className = "update-status";
     status.textContent = `已是最新版本 v${cur}`;
@@ -464,9 +464,9 @@ async function checkForUpdate() {
   $("btn-check-update").disabled = true;
   $("update-status").className = "update-status";
   $("update-status").textContent = "正在检查更新…";
-  $("update-meta").textContent = "正在访问 GitHub Releases / Gitee 镜像…";
+  $("update-meta").textContent = "正在访问 BumpAPI 版本服务并校验 ECDSA P-256 签名…";
   try {
-    const st = await invoke("check_for_update", { endpoint: null });
+    const st = await invoke("check_for_update", { endpoint: null, currentVersion: null });
     updateBusy = false;
     renderUpdateStatus(st);
   } catch (e) {

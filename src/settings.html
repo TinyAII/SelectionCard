@@ -241,14 +241,14 @@
               <div id="update-meta" class="update-meta"></div>
               <pre id="update-notes" class="update-notes hidden"></pre>
               <label class="field">
-                <span>自定义更新源（可选）</span>
-                <input type="text" id="update_feed_url" placeholder="留空使用内置 GitHub Releases / Gitee 镜像" spellcheck="false" />
+                <span>BumpAPI 接口地址（可选）</span>
+                <input type="text" id="update_feed_url" placeholder="留空使用 https://bump.tinyaii.cn" spellcheck="false" />
               </label>
               <label class="switch-row">
                 <input type="checkbox" id="auto_check_update" />
                 <div>
                   <div class="row-title">启动时自动检查更新</div>
-                  <div class="row-desc">约 6 秒后后台检查 latest.json；发现新版本只在托盘提示，不会未经确认自动安装。</div>
+                  <div class="row-desc">约 6 秒后通过 BumpAPI 检查版本并验证 ECDSA P-256 签名；发现新版本只在托盘提示，不会未经确认自动安装。</div>
                 </div>
               </label>
               <div class="about-actions update-actions">

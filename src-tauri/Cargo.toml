@@ -1,6 +1,6 @@
 [package]
 name = "selection-card"
-version = "2.2.0"
+version = "2.3.0"
 description = "划词悬浮卡片：拖选文字即弹出复制、翻译、搜索小卡片"
 authors = ["XIAOJIE"]
 edition = "2021"
@@ -21,6 +21,8 @@ open = "5"
 urlencoding = "2"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 sha2 = "0.10"
+base64 = "0.22"
+p256 = { version = "0.13", features = ["ecdsa", "pem"] }
 windows = { version = "0.58", features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",

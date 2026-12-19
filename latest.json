@@ -1,15 +1,15 @@
 {
-  "version": "2.2.0",
-  "notes": "## 划词卡片 v2.2.0\n\n- 流式逐字输出：翻译改用 SSE 流式响应，译文在卡片里逐字显示；缓存命中仍即时展示完整结果。\n- 卡片拖动：按住卡片右侧的六点拖动手柄可移动卡片；展开/收起译文时保持手动位置，新取词时恢复自动跟随光标。\n- 全局快捷键：`Ctrl+Alt+F9` 翻译当前选中文字，`Ctrl+Alt+F10` 朗读，`Ctrl+Alt+F11` 打开设置；可在「设置 → 常规」中修改或留空禁用。\n- 自动更新：默认启动约 6 秒后后台检查更新，发现新版本后托盘提示；在「设置 → 关于」中查看更新说明、下载安装包（校验大小与 SHA-256），并一键退出、静默安装、自动重启。\n- 打包：NSIS 安装包、MSI 安装包、绿色便携版。源码以 MIT 协议开源。",
-  "published_at": "2026-12-19T12:42:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.2.0",
+  "version": "2.3.0",
+  "notes": "## 划词卡片 v2.3.0\n\n- 自动更新接入 BumpAPI（`https://bump.tinyaii.cn`）：客户端使用公开 `app_key` 查询版本，响应必须通过内置 ECDSA P-256 公钥签名校验，验签失败则拒绝更新。\n- 设置 → 关于显示 BumpAPI 返回的版本号、更新说明、SHA-256；下载安装包后再次校验 SHA-256，通过后可一键退出、静默安装并自动重启。\n- 既有功能保持：流式逐字翻译、卡片拖动、全局快捷键 `Ctrl+Alt+F9/F10/F11`、UIA 优先取词、术语表、历史收藏、朗读。\n- 源码 MIT 开源。",
+  "published_at": "2026-12-19T13:30:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.3.0",
   "assets": [
     {
-      "name": "SelectionCard_2.2.0_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.2.0/SelectionCard_2.2.0_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.2.0/SelectionCard_2.2.0_x64-setup.exe",
-      "size": 2084303,
-      "sha256": "f519f14f1f6083e6c61cc636fe976e703e91b62dffb918fe84144a377f4a6aa4"
+      "name": "SelectionCard_2.3.0_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.3.0/SelectionCard_2.3.0_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.3.0/SelectionCard_2.3.0_x64-setup.exe",
+      "size": 2110852,
+      "sha256": "2ee4adb63265759e416f5d9e15fd8dd2a281f38831413039ebe76286fa55cfc6"
     }
   ]
 }

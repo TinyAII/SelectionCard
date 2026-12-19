@@ -60,7 +60,7 @@ pub struct Settings {
     pub hotkey_settings: String,
     /// 启动后自动检查更新
     pub auto_check_update: bool,
-    /// 自定义更新源 latest.json 地址；留空使用内置 GitHub Releases + Gitee 镜像
+    /// 自定义 BumpAPI 基础地址（字段名保留用于兼容旧配置）；留空使用 https://bump.tinyaii.cn
     pub update_feed_url: String,
 
     pub actions: Vec<ActionSetting>,
