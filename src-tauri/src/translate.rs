@@ -7,14 +7,13 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
-/// 不超过该长度时一次性翻译
-const MAX_CHARS: usize = 1800;
-/// 长文分段时每段的目标长度（尽量在句子/换行边界切分）
-const CHUNK_TARGET: usize = 1200;
 const DEFAULT_BASE_URL: &str = "https://api.siliconflow.cn/v1";
 const DEFAULT_MODEL: &str = "tencent/Hunyuan-MT-7B";
 const DEFAULT_TIMEOUT_SECS: u64 = 30;
-const MAX_TOKENS: u32 = 2048;
+/// 预留的最小输出预算；实际请求会按输入长度动态提高，避免长译文被 2048 tokens 截断
+const MIN_OUTPUT_TOKENS: u32 = 2048;
+/// 混元翻译模型最大输出上限（32K 级别，留出余量）
+const MAX_OUTPUT_TOKENS: u32 = 32768;
 const TEMPERATURE: f64 = 0.7;
 const TOP_P: f64 = 0.6;
 const CACHE_CAPACITY: usize = 128;
@@ -176,17 +175,26 @@ fn build_prompt(query: &str, target_lang: &str, glossary: &[String]) -> String {
     }
 }
 
-/// 把长文本按句子/换行边界切分成若干段（每段不超过 MAX_CHARS）
-fn split_text(text: &str) -> Vec<String> {
+/// 按用户设置的最大字数分段：`max_chars == 0` 表示不限制（整篇一次提交）；
+/// 大于 0 时每段不超过 `max_chars`，优先在换行或句末标点处切开，总字数不设上限。
+fn split_text(text: &str, max_chars: usize) -> Vec<String> {
     let chars: Vec<char> = text.chars().collect();
     let n = chars.len();
-    if n <= MAX_CHARS {
-        return vec![text.to_string()];
+    if n == 0 {
+        return Vec::new();
+    }
+    if max_chars == 0 || n <= max_chars {
+        let trimmed = text.trim();
+        return if trimmed.is_empty() {
+            Vec::new()
+        } else {
+            vec![trimmed.to_string()]
+        };
     }
     let mut chunks: Vec<String> = Vec::new();
     let mut start = 0usize;
     while start < n {
-        if n - start <= MAX_CHARS {
+        if n - start <= max_chars {
             let piece: String = chars[start..].iter().collect();
             let trimmed = piece.trim();
             if !trimmed.is_empty() {
@@ -194,12 +202,13 @@ fn split_text(text: &str) -> Vec<String> {
             }
             break;
         }
-        let min_end = (start + CHUNK_TARGET / 2).min(n);
-        let target_end = (start + CHUNK_TARGET).min(n);
-        let search_end = (start + CHUNK_TARGET + 300).min(n);
+        let hard_end = start.saturating_add(max_chars).min(n);
+        // 在每段最后约 1/3 的窗口内寻找句末标点/换行，避免产生过短的前一段
+        let min_len = ((max_chars as u64 * 2 + 2) / 3).max(1) as usize;
+        let min_end = start.saturating_add(min_len).min(hard_end);
         let mut end = 0usize;
         // 优先在句末标点或换行处切开
-        for i in (min_end..=search_end).rev() {
+        for i in (min_end..=hard_end).rev() {
             if i <= start || i > n {
                 continue;
             }
@@ -210,11 +219,7 @@ fn split_text(text: &str) -> Vec<String> {
             }
         }
         if end == 0 {
-            // 忽略过短的后半段：若 target_end 之后剩余很少，直接并到本段
-            end = if n - target_end < CHUNK_TARGET / 3 { n } else { target_end };
-        }
-        if end <= start {
-            end = (start + CHUNK_TARGET).min(n);
+            end = hard_end;
         }
         let piece: String = chars[start..end].iter().collect();
         let trimmed = piece.trim();
@@ -247,6 +252,7 @@ struct Params {
     target_lang: String,
     timeout_secs: u64,
     glossary: Vec<String>,
+    chunk_chars: usize,
 }
 
 fn resolve_params(
@@ -293,6 +299,7 @@ fn resolve_params(
         target_lang,
         timeout_secs,
         glossary: saved.glossary.clone(),
+        chunk_chars: saved.translate_chunk_chars as usize,
     })
 }
 
@@ -343,12 +350,13 @@ async fn translate_full(
     let terms: Vec<String> = p.glossary.iter().filter_map(|l| normalize_glossary_line(l)).collect();
 
     let cache_key = format!(
-        "{}\n{}\n{}\n{}\n{}",
+        "{}\n{}\n{}\n{}\n{}\nchunk={}",
         p.base_url,
         p.model,
         p.target_lang,
         terms.join("\n"),
-        text
+        text,
+        p.chunk_chars
     );
     if let Some(hit) = cache_get(&cache_key) {
         crate::debug_log(format!(
@@ -361,7 +369,7 @@ async fn translate_full(
         return Ok(hit);
     }
 
-    let chunks = split_text(text);
+    let chunks = split_text(text, p.chunk_chars);
     let total = chunks.len();
     if let Some(cb) = progress {
         cb(0, total);
@@ -411,13 +419,19 @@ async fn translate_once(
     let prompt = build_prompt(query, &p.target_lang, terms);
     let client = http_client()?;
     let url = format!("{}/chat/completions", p.base_url);
+    let input_chars = query.chars().count();
+    let output_budget = ((input_chars as u64)
+        .saturating_mul(2)
+        .saturating_add(1024))
+    .clamp(MIN_OUTPUT_TOKENS as u64, MAX_OUTPUT_TOKENS as u64) as u32;
     crate::debug_log(format!(
-        "translate: start model={} url={} chars={} target={} terms={}",
+        "translate: start model={} url={} chars={} target={} terms={} max_tokens={}",
         p.model,
         url,
-        query.chars().count(),
+        input_chars,
         p.target_lang,
-        terms.len()
+        terms.len(),
+        output_budget
     ));
     let started = Instant::now();
     let body = json!({
@@ -425,7 +439,7 @@ async fn translate_once(
         "messages": [{ "role": "user", "content": prompt }],
         "temperature": TEMPERATURE,
         "top_p": TOP_P,
-        "max_tokens": MAX_TOKENS,
+        "max_tokens": output_budget,
         "stream": delta.is_some()
     });
 
@@ -629,5 +643,39 @@ fn http_error_message(code: u16, detail: &str, model: &str) -> String {
         429 => format!("请求过于频繁或额度受限（HTTP 429）{suffix}"),
         500..=599 => format!("硅基流动服务暂时不可用（HTTP {code}）{suffix}"),
         _ => format!("硅基流动返回错误（HTTP {code}）{suffix}"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::split_text;
+
+    #[test]
+    fn unlimited_keeps_whole_text_in_one_request() {
+        let text = "无".repeat(5000);
+        let chunks = split_text(&text, 0);
+        assert_eq!(chunks.len(), 1);
+        assert_eq!(chunks[0].chars().count(), 5000);
+    }
+
+    #[test]
+    fn user_limit_splits_without_total_cap() {
+        let text = "测".repeat(4321);
+        let chunks = split_text(&text, 700);
+        assert!(chunks.len() > 1);
+        assert!(chunks.iter().all(|c| c.chars().count() <= 700));
+        let total: usize = chunks.iter().map(|c| c.chars().count()).sum();
+        assert_eq!(total, 4321);
+    }
+
+    #[test]
+    fn prefers_sentence_boundary_within_user_limit() {
+        let text = format!("{}{}{}", "甲".repeat(59), "。", "乙".repeat(80));
+        let chunks = split_text(&text, 80);
+        assert_eq!(chunks.len(), 2);
+        assert!(chunks[0].ends_with('。'));
+        assert!(chunks.iter().all(|c| c.chars().count() <= 80));
+        let total: usize = chunks.iter().map(|c| c.chars().count()).sum();
+        assert_eq!(total, text.chars().count());
     }
 }

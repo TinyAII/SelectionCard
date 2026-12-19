@@ -1,6 +1,6 @@
 [package]
 name = "selection-card"
-version = "2.3.1"
+version = "2.4.0"
 description = "划词悬浮卡片：拖选文字即弹出复制、翻译、搜索小卡片"
 authors = ["XIAOJIE"]
 edition = "2021"

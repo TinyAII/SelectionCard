@@ -135,6 +135,7 @@ function populate(view) {
   $("target_lang").value = view.target_lang || "auto";
   $("timeout_secs").value = view.timeout_secs;
   $("glossary").value = (view.glossary || []).join("\n");
+  $("translate_chunk_chars").value = view.translate_chunk_chars ?? 0;
   $("save_history").checked = view.save_history !== false;
   $("hotkey_translate").value = view.hotkey_translate || "";
   $("hotkey_speak").value = view.hotkey_speak || "";
@@ -178,6 +179,7 @@ function collectUpdate() {
       .value.split(/\r?\n/)
       .map((s) => s.trim())
       .filter(Boolean),
+    translate_chunk_chars: Math.max(0, Math.floor(Number($("translate_chunk_chars").value) || 0)),
     save_history: $("save_history").checked,
     hotkey_translate: $("hotkey_translate").value.trim(),
     hotkey_speak: $("hotkey_speak").value.trim(),

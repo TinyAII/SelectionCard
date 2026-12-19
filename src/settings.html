@@ -178,7 +178,12 @@
               <label class="field">
                 <span>术语表（每行一条）</span>
                 <textarea id="glossary" rows="4" placeholder="例：&#10;Selection Card=划词卡片&#10;siliconflow=>硅基流动" spellcheck="false"></textarea>
-                <div class="hint">支持 <code>=</code>、<code>=&gt;</code>、<code>→</code> 或 Tab 分隔原文与指定译法；仅非空时附加到 Prompt。超过 1800 字的文本会自动按句子/换行分段翻译并合并。</div>
+                <div class="hint">支持 <code>=</code>、<code>=&gt;</code>、<code>→</code> 或 Tab 分隔原文与指定译法；仅非空时附加到 Prompt。</div>
+              </label>
+              <label class="field">
+                <span>单次翻译字数上限（0 = 不限制）</span>
+                <div class="input-unit"><input type="number" id="translate_chunk_chars" min="0" step="100" /><span>字</span></div>
+                <div class="hint">0 表示不限制：整篇文本一次提交，由所选模型与接口决定可处理长度。填大于 0 的字数时，按该字数在句末标点或换行处分段翻译并合并，总字数不设上限。</div>
               </label>
               <label class="switch-row">
                 <input type="checkbox" id="save_history" />

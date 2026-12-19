@@ -1,15 +1,15 @@
 {
-  "version": "2.3.1",
-  "notes": "## 划词卡片 v2.3.1\n\n- 移除「关于」页的「BumpAPI 接口地址」输入框和对应设置项：BumpAPI 官方地址 `https://bump.tinyaii.cn` 固定内置，不再提供运行时可配置入口；需要自建/换地址请直接修改源码。\n- 修复「已是最新版本」时仍显示「下载更新 / 重启并安装」按钮的问题。\n- 既有功能保持：BumpAPI 版本查询与 ECDSA P-256 强制验签、SHA-256 校验与静默更新安装、流式逐字翻译、卡片拖动、全局快捷键 `Ctrl+Alt+F9/F10/F11`。\n- 源码以 MIT 协议开源。",
-  "published_at": "2026-12-19T16:00:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.3.1",
+  "version": "2.4.0",
+  "notes": "## 划词卡片 v2.4.0\n\n- 翻译不再固定 1800 字上限：总字数无限制；新增「设置 → 翻译 → 单次翻译字数上限」由用户自行设置，默认 `0` 表示不限制（整篇一次提交）。\n- 当用户设置大于 0 的字数时，按该字数在句末标点或换行处分段翻译并合并，每段都不超过设定值，总长度不设上限。\n- 输出 token 预算按输入长度动态调整（2048～32768），不再固定为 2048，减少长译文被截断。\n- BumpAPI 验签自动更新、流式逐字输出、卡片拖动、全局快捷键等既有功能保持不变。",
+  "published_at": "2026-12-19T17:48:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.4.0",
   "assets": [
     {
-      "name": "SelectionCard_2.3.1_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.3.1/SelectionCard_2.3.1_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.3.1/SelectionCard_2.3.1_x64-setup.exe",
-      "size": 2108547,
-      "sha256": "1985eda3e6d9347b6d61df6d490878a176093c3600070f7f71ebd8320c9daf3a"
+      "name": "SelectionCard_2.4.0_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.4.0/SelectionCard_2.4.0_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.4.0/SelectionCard_2.4.0_x64-setup.exe",
+      "size": 2107753,
+      "sha256": "00fca666741fe1f6f9420637c8387d27cf1e3e4601f3c02fedaf3102e86ca7cf"
     }
   ]
 }

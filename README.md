@@ -1,4 +1,4 @@
-# 划词卡片（SelectionCard）v2.3.1
+# 划词卡片（SelectionCard）v2.4.0
 
 > 在任意 Windows 应用里**拖选文字或双击选词**，鼠标旁弹出一个不抢焦点的小卡片：复制、流式逐字翻译、搜索、朗读。
 
@@ -9,6 +9,16 @@
 - GitHub：<https://github.com/TinyAII/SelectionCard>
 - Gitee：<https://gitee.com/ctsq/SelectionCard>
 - 问题反馈：<https://github.com/TinyAII/SelectionCard/issues>
+
+## v2.4.0 更新：翻译字数不再强制限制
+
+- 删除内置的 1800 字分段上限与 1200 字分段目标；**翻译总字数不设上限**。
+- 「设置 → 翻译 → 单次翻译字数上限（0 = 不限制）」由用户自行设置，默认 `0`：
+  - `0`：不强制分段，整篇文本一次提交给模型（实际可处理长度由所选模型与接口上下文决定）；
+  - 大于 `0`：按用户设定字数在句末标点或换行处分段，逐段翻译并合并，每段不超过设定值，总长度无上限；可填任意正整数，不再有内部硬编码档位。
+- 单次请求的输出 token 预算由输入长度动态计算（2048～32768，默认模型混元翻译最大输出为 32K），不再固定 `max_tokens=2048`，减少长译文被截断。
+- 缓存键包含分段字数设置，修改设置后不会误用旧分段结果。
+- 新增 `translate_chunk_chars` 设置字段；旧配置缺失时默认 `0`，不影响迁移。
 
 ## v2.3.1 更新：精简更新设置
 
@@ -50,15 +60,15 @@
 
 | 产物 | 大小 | SHA-256 |
 | --- | ---: | --- |
-| `SelectionCard_2.3.1_x64-setup.exe`（NSIS，推荐） | 2,108,547 字节 | `1985EDA3E6D9347B6D61DF6D490878A176093C3600070F7F71EBD8320C9DAF3A` |
-| `SelectionCard_2.3.1_x64_zh-CN.msi`（WiX MSI） | 3,182,592 字节 | `4A0B7C62789064732D1203A69B4F85F5DFAF12E4590035B0DBD1EC3162374753` |
-| `SelectionCard.exe`（绿色便携版） | 6,111,232 字节 | `7C400D67EF328BC9E8D65EB8ADAF1A3D907884E2AB20FD2594180135C56BCE60` |
+| `SelectionCard_2.4.0_x64-setup.exe`（NSIS，推荐） | 2,107,753 字节 | `00FCA666741FE1F6F9420637C8387D27CF1E3E4601F3C02FEDAF3102E86CA7CF` |
+| `SelectionCard_2.4.0_x64_zh-CN.msi`（WiX MSI） | 3,186,688 字节 | `A0714398793C82B18F23313F2645712C3DC6221935FF1895C41AA2EEA0037276` |
+| `SelectionCard.exe`（绿色便携版） | 6,104,576 字节 | `2C401DC3C74E47ADC1983776387D90B993D0B754483A5D0FBD3F7F5A9F847976` |
 
 - **NSIS**：默认按当前用户安装到 `%LOCALAPPDATA%\SelectionCard`，无需管理员权限；创建桌面与开始菜单快捷方式，注册卸载项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SelectionCard`。支持 `/S` 静默安装；卸载默认保留 `%APPDATA%\SelectionCard` 用户数据。缺少 WebView2 Runtime 时联网静默安装微软 Bootstrapper。
 - **MSI**：简体中文界面，按机器安装（`ALLUSERS=1`，需要管理员权限）；UpgradeCode `{DC96CD9C-FDC6-5D3A-B7F6-3FFFA66F5619}`（跨版本保持不变）。
 - **便携版**：单文件 exe，依赖 WebView2 Runtime；用户数据仍在 `%APPDATA%\SelectionCard`。
-- 三种分发同为 v2.3.1，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
-- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.3.1）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
+- 三种分发同为 v2.4.0，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
+- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.4.0）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
 - **源码构建**：Windows + Rust MSVC + Tauri CLI 2.x；`cd src-tauri` → `cargo tauri build --bundles nsis,msi --ci`。
 
 ## 使用
@@ -76,7 +86,7 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `settings.json` | 普通设置（接口、模型、超时、触发、阈值、黑名单、`prefer_uia`、主题、语言、搜索引擎、术语表、`save_history`、三个快捷键、`auto_check_update`、动作及顺序、自启）。不含 API Key，也不包含更新接口地址 |
+| `settings.json` | 普通设置（接口、模型、超时、触发、阈值、黑名单、`prefer_uia`、主题、语言、搜索引擎、术语表、`translate_chunk_chars`（单次翻译字数上限，0=不限制）、`save_history`、三个快捷键、`auto_check_update`、动作及顺序、自启）。不含 API Key，也不包含更新接口地址 |
 | `secret.dat` | Windows DPAPI 加密的硅基流动 API Key（仅当前用户可解密） |
 | `history.json` | 本机翻译历史与收藏（明文 JSON，≤200 条） |
 | `updates/` | 自动更新下载的安装器（SHA-256 校验通过后保存） |
@@ -103,7 +113,7 @@ GET https://bump.tinyaii.cn/api/v1/check
 
 ```text
 LICENSE                      MIT
-latest.json                  旧版客户端兼容清单（同步到 v2.3.1）
+latest.json                  旧版客户端兼容清单（同步到 v2.4.0）
 src/
   index.html / style.css / main.js      卡片前端（动作条、拖动、流式打字机、固定/复制/朗读）
   settings.html / settings.css / settings.js  设置中心（关于页含 BumpAPI 更新面板）
@@ -126,20 +136,23 @@ scripts/dev/        开发自测脚本
 - **流式翻译**：`stream:true` SSE 解析 `choices[0].delta.content`，前端 14ms 打字机队列逐字显示；最终以完整返回值对齐。
 - **拖动/快捷键/既有能力**：沿用 v2.2.0 实现（拖动保存 `manual_pos`；快捷键在钩子线程消息循环中 `RegisterHotKey` 并可在保存后重注册）。
 
-## 已验证（v2.3.1 实测）
+## 已验证（v2.4.0 实测）
 
-- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.3.1`，`sha256=1985eda3…af3a`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.3.0 返回 `has_update=true, latest_version=2.3.1`；查询 2.3.1 返回 `has_update=false`。
-- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.3.0 启动自动检查真实 BumpAPI，日志 `update: BumpAPI signature verified OK (ecdsa-p256-sha256-v1)`、`update: BumpAPI available latest=2.3.1 current=2.3.0`；`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,108,547 字节并校验 SHA-256 = `1985eda3e6d9347b6d61df6d490878a176093c3600070f7f71ebd8320c9daf3a`；调用安装助手后旧进程退出，静默安装并重启为 v2.3.1，安装目录版本号验证通过。
+- **翻译字数（真实 API）**：默认 `translate_chunk_chars=0`，提交 2,376 字符英文文本，日志 `translate: start ... chars=2375 ... max_tokens=5774`、`translate: finished chars=2375 chunks=1 ... finish_reason=Some("stop")`，仅一次请求、无长度上限提示；设置保存为 `600` 后，1,360 字符文本日志显示 `chunks=3`（594 + 594 + 169 字符，每段 ≤ 600）、输出 3 段合并成功，无截断提示。
+- **分段算法单元测试**：`cargo test --lib` 3 项通过：`unlimited_keeps_whole_text_in_one_request`（5000 字单段）、`user_limit_splits_without_total_cap`（4321 字按 700 分段且不丢字）、`prefers_sentence_boundary_within_user_limit`。
+- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.4.0`，`sha256=00fca666…a7cf`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.3.1 返回 `has_update=true, latest_version=2.4.0`；查询 2.4.0 返回 `has_update=false`。
+- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.3.1 启动自动检查真实 BumpAPI，日志 `update: BumpAPI signature verified OK (ecdsa-p256-sha256-v1)`、`update: BumpAPI available latest=2.4.0 current=2.3.1`；`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,107,753 字节并校验 SHA-256 = `00fca666741fe1f6f9420637c8387d27cf1e3e4601f3c02fedaf3102e86ca7cf`；调用安装助手后旧进程退出，静默安装并重启为 v2.4.0，安装目录版本号验证通过。
 - **下载源可达性**：本机实测 GitHub Release 资产下载连接被重置，Gitee Release 镜像可直连下载；因此 BumpAPI 版本记录的 `download_url` 指向 Gitee 镜像（GitHub Release 仍同步上传）。客户端验签针对 BumpAPI 返回的 Gitee URL，随后仍校验同一 SHA-256。
 - **验签失败拒绝**：代码路径对算法/key_id/回显字段/签名字节长度/ECDSA 验证失败均返回错误且不设置 `available=true`；`p256` 单元行为由真实签名正例验证。
-- **设置 UI**：v2.3.1 关于页不存在 `#update_feed_url` 元素；无更新时「下载更新 / 重启并安装 / 更新说明」的 computed display 均为 `none`；保存设置后 `settings.json` 不再含 `update_feed_url`，其他设置与快捷键保持正常。
-- **安装包**：NSIS 2,108,547 字节、MSI 3,182,592 字节、便携版 6,111,232 字节；`ProductVersion=2.3.1`；`msiexec /a` 解出 `selection-card.exe` 6,111,232 字节版本 2.3.1。
-- **回归**：v2.3.0 已验证的流式逐字、拖动、快捷键、设置与历史保持沿用；v2.3.1 自动更新实测即由 v2.3.0 完整升级到 v2.3.1 并重启。
+- **设置 UI**：关于页无 BumpAPI 地址输入框；翻译页新增 `#translate_chunk_chars`（min=0、step=100），默认显示 `0`；保存为 `600` 后 `settings.json` 持久化 `translate_chunk_chars=600`，热键重载正常。
+- **安装包**：NSIS 2,107,753 字节、MSI 3,186,688 字节、便携版 6,104,576 字节；`ProductVersion=2.4.0`；`msiexec /a` 解出 `selection-card.exe` 6,104,576 字节版本 2.4.0。
+- **回归**：v2.3.1 的 BumpAPI 验签、无更新隐藏按钮、移除接口地址，以及 v2.2 的流式逐字、拖动、快捷键保持沿用；v2.4.0 自动更新实测由 v2.3.1 完整升级到 v2.4.0 并重启。
 
 ## 已知限制
 
 - **安全模型**：BumpAPI 签名验证的是版本元数据（版本号、下载 URL、SHA-256、说明等）；安装包本体仍为未 Authenticode 签名的 NSIS 安装器，首次下载仍可能触发 SmartScreen。管理端 API 密钥泄露会导致对方可发布版本；如怀疑泄露请在 BumpAPI 侧重置密钥并重新发布/轮换签名公钥（公钥轮换需更新客户端内置 key_id 与 PEM）。
 - **网络**：自动更新依赖 BumpAPI 与 `download_url` 可达；本机 GitHub 资产直连不稳定，故清单指向 Gitee。BumpAPI 不可达时自动检查静默失败，可手动前往发布页下载。
+- **翻译长度**：应用不再限制总字数；默认 `translate_chunk_chars=0` 时整篇一次提交，实际可处理长度仍受所选模型/接口的上下文与输出 token 上限约束（默认混元翻译模型约 32K 上下文）。超长文本建议在设置中填写分段字数（如 1200～1800）自动分段；分段时超时按每段请求计算，不再有 2048 固定输出预算（动态预算 2048～32768）。翻译历史仍只保留截断后的记录，不影响卡片完整译文。
 - **流式/拖动/快捷键/朗读**：沿用 v2.2 限制（无停止生成按钮、缓存仅内存、快捷键冲突可换绑、朗读无独立停止按钮、历史为本机明文等）。
 
 ## 开源与贡献

@@ -137,6 +137,8 @@ struct SettingsUpdate {
     #[serde(default)]
     glossary: Option<Vec<String>>,
     #[serde(default)]
+    translate_chunk_chars: Option<u32>,
+    #[serde(default)]
     save_history: Option<bool>,
     #[serde(default)]
     hotkey_translate: Option<String>,
@@ -519,6 +521,7 @@ fn save_settings(app: AppHandle, update: SettingsUpdate) -> Result<SettingsView,
     assign!(target_lang);
     assign!(search_engine);
     assign!(glossary);
+    assign!(translate_chunk_chars);
     assign!(save_history);
     assign!(hotkey_translate);
     assign!(hotkey_speak);

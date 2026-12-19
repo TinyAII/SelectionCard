@@ -51,6 +51,8 @@ pub struct Settings {
     pub search_engine: String,
     /// 术语表：每行一条“原文=译文”或“原文=>译文”
     pub glossary: Vec<String>,
+    /// 单次请求的分段字数上限；0 表示不限制（整篇一次提交），总字数始终不设上限
+    pub translate_chunk_chars: u32,
     /// 是否把翻译结果保存到本机历史记录
     pub save_history: bool,
 
@@ -92,6 +94,7 @@ impl Default for Settings {
             target_lang: "auto".to_string(),
             search_engine: "bing".to_string(),
             glossary: Vec::new(),
+            translate_chunk_chars: 0,
             save_history: true,
             hotkey_translate: "Ctrl+Alt+F9".to_string(),
             hotkey_speak: "Ctrl+Alt+F10".to_string(),
@@ -118,6 +121,7 @@ pub struct SettingsView {
     pub target_lang: String,
     pub search_engine: String,
     pub glossary: Vec<String>,
+    pub translate_chunk_chars: u32,
     pub save_history: bool,
     pub hotkey_translate: String,
     pub hotkey_speak: String,
@@ -186,6 +190,7 @@ pub fn view(s: &Settings) -> SettingsView {
         target_lang: s.target_lang.clone(),
         search_engine: s.search_engine.clone(),
         glossary: s.glossary.clone(),
+        translate_chunk_chars: s.translate_chunk_chars,
         save_history: s.save_history,
         hotkey_translate: s.hotkey_translate.clone(),
         hotkey_speak: s.hotkey_speak.clone(),
