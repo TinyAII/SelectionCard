@@ -2955,7 +2955,7 @@ dependencies = [
 
 [[package]]
 name = "selection-card"
-version = "2.5.1"
+version = "2.6.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",

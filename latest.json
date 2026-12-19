@@ -1,15 +1,15 @@
 {
-  "version": "2.5.1",
-  "notes": "## 划词卡片 v2.5.1\n\n- 全新 UI：现代、极简、黑白灰线条风。\n- 划词卡片：纯白底 + 黑色细线描边，无彩色强调；线性图标与全黑白操作按钮，激活态黑底白字（深色模式反转为白底黑字）。\n- 设置中心：浅灰画布、白色描边卡片、黑白侧栏、极简排版和无彩色表单/按钮/标签/更新面板，与卡片风格统一。\n- 全新应用图标：黑色圆角方块 + 白色线条卡片，与界面线条风一致。\n- 翻译字数设置、BumpAPI 验签自动更新、流式逐字输出等全部功能保持不变。",
-  "published_at": "2026-12-19T18:55:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.5.1",
+  "version": "2.6.0",
+  "notes": "## 划词卡片 v2.6.0\n\n- 修复短单词、短语和界面文字翻译时原样回显（如 Expand → Expand）或输出长篇解释、例句、Markdown 的问题。\n- 为短文本增加专用直译指令（不再使用通用长文 Prompt），降低随机性，并在模型回显原文/过度解释时自动重试重译。\n- 清理短文本译文：去掉引号、Markdown、解释性前后缀；单词的多个义项只保留最贴切的首个译法（如 Expand → 展开、Collapse → 折叠）。\n- 实测：Expand→展开、Collapse→折叠、Settings→设置、Translation history→翻译历史、WoodEarth Downloader→WoodEarth 下载器、SelectionCard→选择卡；中文短词展开→expand、翻译历史→translation history。\n- 长句、长文仍保持流式逐字输出、可配置分段字数与动态输出 token 预算；界面、BumpAPI 验签更新等功能不变。",
+  "published_at": "2026-12-19T21:35:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.6.0",
   "assets": [
     {
-      "name": "SelectionCard_2.5.1_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.5.1/SelectionCard_2.5.1_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.5.1/SelectionCard_2.5.1_x64-setup.exe",
-      "size": 2096527,
-      "sha256": "a302518318bf219520e1368dabd1952f69ee5d89281fb1595ee3c446c5007549"
+      "name": "SelectionCard_2.6.0_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.6.0/SelectionCard_2.6.0_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.6.0/SelectionCard_2.6.0_x64-setup.exe",
+      "size": 2100336,
+      "sha256": "b7acb56e0a92c0a75b33a7eb3f5f43199937ae346b682f7a6dff00d377c3a1df"
     }
   ]
 }

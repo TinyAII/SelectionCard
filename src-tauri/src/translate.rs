@@ -126,9 +126,8 @@ fn normalize_glossary_line(line: &str) -> Option<String> {
 }
 
 /// 按 Hunyuan-MT 官方模板构造 Prompt；术语表非空时在末尾附加术语约束。
-fn build_prompt(query: &str, target_lang: &str, glossary: &[String]) -> String {
-    let has_cjk = query.chars().any(is_cjk);
-    let target = match target_lang {
+fn target_code<'a>(target_lang: &'a str, has_cjk: bool) -> &'a str {
+    match target_lang {
         "" | "auto" => {
             if has_cjk {
                 "en"
@@ -137,7 +136,12 @@ fn build_prompt(query: &str, target_lang: &str, glossary: &[String]) -> String {
             }
         }
         other => other,
-    };
+    }
+}
+
+fn build_prompt(query: &str, target_lang: &str, glossary: &[String]) -> String {
+    let has_cjk = query.chars().any(is_cjk);
+    let target = target_code(target_lang, has_cjk);
     let terms: Vec<String> = glossary
         .iter()
         .filter_map(|l| normalize_glossary_line(l))
@@ -173,6 +177,101 @@ fn build_prompt(query: &str, target_lang: &str, glossary: &[String]) -> String {
             glossary_block
         )
     }
+}
+
+/// 短词/UI 标签专用判定：官方通用 Prompt 对孤立单词容易输出解释、例句或原样回显。
+fn is_short_segment(query: &str) -> bool {
+    let trimmed = query.trim();
+    if trimmed.is_empty() || trimmed.contains('\n') {
+        return false;
+    }
+    let chars = trimmed.chars().count();
+    if trimmed.chars().any(is_cjk) {
+        chars <= 24
+    } else {
+        chars <= 60
+    }
+}
+
+/// 短文本直译 Prompt。`retry=true` 使用更简短、更“命令式”的问法，处理模型偶尔回显原文/过度解释。
+fn build_short_prompt(query: &str, target: &str, retry: bool) -> String {
+    if target == "zh" {
+        if retry {
+            format!("请翻译成简体中文，仅输出译文：\n\n{query}")
+        } else {
+            format!(
+                "请将下面的英文单词、短语或界面文字翻译成简体中文，只输出译文本身，不要解释、不要例句、不要列出多个义项、不要保留英文、不要加引号或 Markdown：\n\n{query}"
+            )
+        }
+    } else if retry {
+        format!("请翻译成英文，仅输出译文：\n\n{query}")
+    } else {
+        format!(
+            "请将下面的中文单词、短语或界面文字翻译成英文，只输出英文译文本身，不要解释、不要例句、不要列出多个义项、不要保留中文、不要加引号或 Markdown：\n\n{query}"
+        )
+    }
+}
+
+/// 清理短文本译文：去掉包裹的引号/Markdown、只保留首行，中文短词多个义项时取第一个最贴切译法。
+fn clean_short_translation(source: &str, output: &str, target: &str) -> String {
+    let mut text = output.trim().to_string();
+    if let Some(first) = text.lines().map(str::trim).find(|l| !l.is_empty()) {
+        text = first.to_string();
+    }
+    let trim_chars = |s: &str| {
+        s.trim()
+            .trim_matches(|c: char| {
+                matches!(
+                    c,
+                    '"' | '\'' | '“' | '”' | '‘' | '’' | '`' | '*' | '#' | '「' | '」' | '《' | '》'
+                )
+            })
+            .trim()
+            .to_string()
+    };
+    text = trim_chars(&text);
+    // 单词/短标签的多个义项：中文只保留第一个最常见译法（原文本身含分号时不拆）
+    if target == "zh" && !source.contains('；') && !source.contains(';') {
+        if let Some(first) = text
+            .split(|c| c == '；' || c == ';')
+            .map(str::trim)
+            .find(|s| !s.is_empty())
+        {
+            text = first.to_string();
+        }
+    }
+    if target == "en" && !source.contains(':') && !source.contains('：') {
+        text = text.trim_end_matches([':', '：']).trim().to_string();
+    }
+    trim_chars(&text)
+}
+
+fn short_output_bad(source: &str, cleaned: &str) -> bool {
+    let c = cleaned.trim();
+    if c.is_empty() {
+        return true;
+    }
+    let norm = |s: &str| {
+        s.chars()
+            .filter(|ch| !ch.is_whitespace() && !matches!(ch, '"' | '\'' | '“' | '”' | '`' | '*'))
+            .flat_map(|ch| ch.to_lowercase())
+            .collect::<String>()
+    };
+    if norm(source) == norm(c) {
+        return true;
+    }
+    let source_len = source.trim().chars().count().max(1);
+    let output_len = c.chars().count();
+    let contains_source = source_len >= 3
+        && output_len > source_len
+        && c.to_lowercase().contains(&source.trim().to_lowercase());
+    c.contains("**")
+        || c.contains("```")
+        || c.contains("例如")
+        || c.contains("意思是")
+        || c.contains("详细说明")
+        || contains_source
+        || output_len > source_len.saturating_mul(4).saturating_add(24)
 }
 
 /// 按用户设置的最大字数分段：`max_chars == 0` 表示不限制（整篇一次提交）；
@@ -416,28 +515,72 @@ async fn translate_once(
     terms: &[String],
     delta: Option<&DeltaFn>,
 ) -> Result<(String, bool), String> {
-    let prompt = build_prompt(query, &p.target_lang, terms);
-    let client = http_client()?;
-    let url = format!("{}/chat/completions", p.base_url);
+    let has_cjk = query.chars().any(is_cjk);
+    let target = target_code(&p.target_lang, has_cjk).to_string();
+    let short_mode = terms.is_empty()
+        && is_short_segment(query)
+        && ((target == "zh" && !has_cjk) || (target == "en" && has_cjk));
     let input_chars = query.chars().count();
     let output_budget = ((input_chars as u64)
         .saturating_mul(2)
         .saturating_add(1024))
     .clamp(MIN_OUTPUT_TOKENS as u64, MAX_OUTPUT_TOKENS as u64) as u32;
+    if short_mode {
+        // 短词/UI 标签：不走流式，先直译并在必要时自动重试，避免原样回显或长篇解释。
+        let primary = build_short_prompt(query, &target, false);
+        let (first, hit_first) =
+            request_model(query, &primary, p, output_budget, 0.1, None).await?;
+        let cleaned = clean_short_translation(query, &first, &target);
+        if !short_output_bad(query, &cleaned) {
+            crate::debug_log(format!("translate: short text cleaned => {cleaned:?}"));
+            return Ok((cleaned, hit_first));
+        }
+        crate::debug_log(format!(
+            "translate: short text retry (first output rejected) => {first:?}"
+        ));
+        let retry_prompt = build_short_prompt(query, &target, true);
+        let (second, hit_second) =
+            request_model(query, &retry_prompt, p, output_budget, 0.1, None).await?;
+        let mut final_text = clean_short_translation(query, &second, &target);
+        if short_output_bad(query, &final_text) && !short_output_bad(query, &cleaned) {
+            final_text = cleaned;
+        }
+        crate::debug_log(format!("translate: short text final => {final_text:?}"));
+        return Ok((final_text, hit_first || hit_second));
+    }
+
+    let prompt = build_prompt(query, &p.target_lang, terms);
+    let (content, hit_length_limit) =
+        request_model(query, &prompt, p, output_budget, TEMPERATURE, delta).await?;
+    Ok((content, hit_length_limit))
+}
+
+async fn request_model(
+    query: &str,
+    prompt: &str,
+    p: &Params,
+    output_budget: u32,
+    temperature: f64,
+    delta: Option<&DeltaFn>,
+) -> Result<(String, bool), String> {
+    let client = http_client()?;
+    let url = format!("{}/chat/completions", p.base_url);
+    let input_chars = query.chars().count();
     crate::debug_log(format!(
-        "translate: start model={} url={} chars={} target={} terms={} max_tokens={}",
+        "translate: start model={} url={} chars={} target={} max_tokens={} temp={} stream={}",
         p.model,
         url,
         input_chars,
         p.target_lang,
-        terms.len(),
-        output_budget
+        output_budget,
+        temperature,
+        delta.is_some()
     ));
     let started = Instant::now();
     let body = json!({
         "model": p.model,
         "messages": [{ "role": "user", "content": prompt }],
-        "temperature": TEMPERATURE,
+        "temperature": temperature,
         "top_p": TOP_P,
         "max_tokens": output_budget,
         "stream": delta.is_some()
@@ -648,7 +791,7 @@ fn http_error_message(code: u16, detail: &str, model: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::split_text;
+    use super::{clean_short_translation, is_short_segment, short_output_bad, split_text};
 
     #[test]
     fn unlimited_keeps_whole_text_in_one_request() {
@@ -677,5 +820,43 @@ mod tests {
         assert!(chunks.iter().all(|c| c.chars().count() <= 80));
         let total: usize = chunks.iter().map(|c| c.chars().count()).sum();
         assert_eq!(total, text.chars().count());
+    }
+
+    #[test]
+    fn short_labels_are_detected() {
+        assert!(is_short_segment("Expand"));
+        assert!(is_short_segment("Translation history"));
+        assert!(is_short_segment("Click to expand"));
+        assert!(is_short_segment("复制译文"));
+        assert!(!is_short_segment(
+            "Design is not just what it looks like and feels like. Design is how it works."
+        ));
+        assert!(!is_short_segment("第一行\n第二行"));
+    }
+
+    #[test]
+    fn short_translation_cleanup_and_echo_detection() {
+        assert_eq!(
+            clean_short_translation("Expand", "展开；扩展；扩大", "zh"),
+            "展开"
+        );
+        assert_eq!(
+            clean_short_translation("SelectionCard", "**选择卡**", "zh"),
+            "选择卡"
+        );
+        assert_eq!(
+            clean_short_translation("复制译文", "Copy the translation:", "en"),
+            "Copy the translation"
+        );
+        assert!(short_output_bad("Expand", "Expand"));
+        assert!(short_output_bad("Expand", "**Expand**"));
+        assert!(short_output_bad(
+            "Expand",
+            "“Expand” 的意思是“扩展”或“详细说明”。"
+        ));
+        assert!(short_output_bad("SelectionCard", "SelectionCard（选择卡）"));
+        assert!(!short_output_bad("Expand", "展开"));
+        assert!(!short_output_bad("SelectionCard", "选择卡"));
+        assert!(!short_output_bad("WoodEarth Downloader", "WoodEarth 下载器"));
     }
 }
