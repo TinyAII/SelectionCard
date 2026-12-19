@@ -1,15 +1,15 @@
 {
-  "version": "2.6.0",
-  "notes": "## 划词卡片 v2.6.0\n\n- 修复短单词、短语和界面文字翻译时原样回显（如 Expand → Expand）或输出长篇解释、例句、Markdown 的问题。\n- 为短文本增加专用直译指令（不再使用通用长文 Prompt），降低随机性，并在模型回显原文/过度解释时自动重试重译。\n- 清理短文本译文：去掉引号、Markdown、解释性前后缀；单词的多个义项只保留最贴切的首个译法（如 Expand → 展开、Collapse → 折叠）。\n- 实测：Expand→展开、Collapse→折叠、Settings→设置、Translation history→翻译历史、WoodEarth Downloader→WoodEarth 下载器、SelectionCard→选择卡；中文短词展开→expand、翻译历史→translation history。\n- 长句、长文仍保持流式逐字输出、可配置分段字数与动态输出 token 预算；界面、BumpAPI 验签更新等功能不变。",
-  "published_at": "2026-12-19T21:35:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.6.0",
+  "version": "2.6.1",
+  "notes": "## 划词卡片 v2.6.1\n\n- 修复托盘图标左键单击无反应：为托盘补充 `on_tray_icon_event` 处理，左键单击或双击打开/前置设置窗口；右键仍显示托盘菜单（设置、检查更新、暂停/恢复划词、以管理员身份重启、退出）。\n- 其他功能保持不变：短词/短标签翻译修复、黑白灰线条风 UI、翻译字数用户可配置、BumpAPI 验签自动更新。",
+  "published_at": "2026-12-19T22:05:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.6.1",
   "assets": [
     {
-      "name": "SelectionCard_2.6.0_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.6.0/SelectionCard_2.6.0_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.6.0/SelectionCard_2.6.0_x64-setup.exe",
-      "size": 2100336,
-      "sha256": "b7acb56e0a92c0a75b33a7eb3f5f43199937ae346b682f7a6dff00d377c3a1df"
+      "name": "SelectionCard_2.6.1_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.6.1/SelectionCard_2.6.1_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.6.1/SelectionCard_2.6.1_x64-setup.exe",
+      "size": 2100338,
+      "sha256": "3312e4f58df9801629150b51cac74f4ffb4055d8213de53f20cdb0120a3e8a99"
     }
   ]
 }

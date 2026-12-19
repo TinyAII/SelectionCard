@@ -1,4 +1,4 @@
-# 划词卡片（SelectionCard）v2.6.0
+# 划词卡片（SelectionCard）v2.6.1
 
 > 在任意 Windows 应用里**拖选文字或双击选词**，鼠标旁弹出一个不抢焦点的小卡片：复制、流式逐字翻译、搜索、朗读。
 
@@ -9,6 +9,13 @@
 - GitHub：<https://github.com/TinyAII/SelectionCard>
 - Gitee：<https://gitee.com/ctsq/SelectionCard>
 - 问题反馈：<https://github.com/TinyAII/SelectionCard/issues>
+
+## v2.6.1 更新：修复托盘左键点击无反应
+
+- 托盘此前设置了 `show_menu_on_left_click(false)` 但忘记注册 `on_tray_icon_event`，导致左键单击没有任何处理；现已补充事件监听。
+- **左键单击 / 双击托盘图标**：打开或前置「划词卡片 · 设置」窗口（已最小化则恢复并聚焦）。
+- **右键托盘图标**：仍弹出托盘菜单（设置…、检查更新…、暂停 / 恢复划词、以管理员身份重启、退出划词卡片）。
+- 调试日志新增 `tray: left click -> open settings` / `tray: left double click -> open settings`。
 
 ## v2.6.0 更新：修复短词/短标签翻译
 
@@ -79,15 +86,15 @@
 
 | 产物 | 大小 | SHA-256 |
 | --- | ---: | --- |
-| `SelectionCard_2.6.0_x64-setup.exe`（NSIS，推荐） | 2,100,336 字节 | `B7ACB56E0A92C0A75B33A7EB3F5F43199937AE346B682F7A6DFF00D377C3A1DF` |
-| `SelectionCard_2.6.0_x64_zh-CN.msi`（WiX MSI） | 3,174,400 字节 | `F8F5F40255A0A39352122C3A29C47545FC30115E396B2BF67B08E0506E79723D` |
-| `SelectionCard.exe`（绿色便携版） | 6,110,720 字节 | `B819ACB894E8386CB25BB1FDD005E0E7D14216D6DD88ABD0AC48AEA728D24598` |
+| `SelectionCard_2.6.1_x64-setup.exe`（NSIS，推荐） | 2,100,338 字节 | `3312E4F58DF9801629150B51CAC74F4FFB4055D8213DE53F20CDB0120A3E8A99` |
+| `SelectionCard_2.6.1_x64_zh-CN.msi`（WiX MSI） | 3,174,400 字节 | `CB04E2C25A07420DB5EE62361CD0F7CB9E2E1AC7935BC28490D35EF6BF1C1B5B` |
+| `SelectionCard.exe`（绿色便携版） | 6,110,720 字节 | `7BE5E08D2BA27638B410E28C8FBFC803B28BC1D7DF007C9B5F2D00AC9024D94D` |
 
 - **NSIS**：默认按当前用户安装到 `%LOCALAPPDATA%\SelectionCard`，无需管理员权限；创建桌面与开始菜单快捷方式，注册卸载项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SelectionCard`。支持 `/S` 静默安装；卸载默认保留 `%APPDATA%\SelectionCard` 用户数据。缺少 WebView2 Runtime 时联网静默安装微软 Bootstrapper。
 - **MSI**：简体中文界面，按机器安装（`ALLUSERS=1`，需要管理员权限）；UpgradeCode `{DC96CD9C-FDC6-5D3A-B7F6-3FFFA66F5619}`（跨版本保持不变）。
 - **便携版**：单文件 exe，依赖 WebView2 Runtime；用户数据仍在 `%APPDATA%\SelectionCard`。
-- 三种分发同为 v2.6.0，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
-- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.6.0）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
+- 三种分发同为 v2.6.1，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
+- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.6.1）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
 - **源码构建**：Windows + Rust MSVC + Tauri CLI 2.x；`cd src-tauri` → `cargo tauri build --bundles nsis,msi --ci`。
 
 ## 使用
@@ -96,7 +103,7 @@
 2. 任意应用中拖选或双击选词弹出卡片；全局快捷键 `Ctrl+Alt+F9` 翻译当前选区、`Ctrl+Alt+F10` 朗读、`Ctrl+Alt+F11` 打开设置。
 3. 卡片动作：复制、翻译（流式逐字显示，可复制译文/重试）、搜索、朗读；图钉固定；按住六点手柄拖动；`Esc` 关闭（即使固定）。
 4. 新取词会取消固定、清空手动位置并收起旧译文；长文按段流式追加。
-5. 托盘菜单：设置…、检查更新…、暂停/恢复划词、以管理员身份重启、退出。
+5. 托盘图标：左键单击/双击打开或前置设置窗口；右键菜单：设置…、检查更新…、暂停/恢复划词、以管理员身份重启、退出。
 6. 设置中心：常规（触发/UIA/主题/快捷键/搜索引擎/开机自启/黑名单）、动作（启用/隐藏/排序）、翻译（Key/接口/模型/目标语言/超时/术语表/缓存）、记录（收藏/复制/删除）、关于（数据目录/管理员重启/自动更新）。
 
 ## 数据目录与隐私
@@ -132,7 +139,7 @@ GET https://bump.tinyaii.cn/api/v1/check
 
 ```text
 LICENSE                      MIT
-latest.json                  旧版客户端兼容清单（同步到 v2.6.0）
+latest.json                  旧版客户端兼容清单（同步到 v2.6.1）
 src/
   index.html / style.css / main.js      卡片前端（动作条、拖动、流式打字机、固定/复制/朗读）
   settings.html / settings.css / settings.js  设置中心（关于页含 BumpAPI 更新面板）
@@ -155,17 +162,18 @@ scripts/dev/        开发自测脚本
 - **流式翻译**：`stream:true` SSE 解析 `choices[0].delta.content`，前端 14ms 打字机队列逐字显示；最终以完整返回值对齐。
 - **拖动/快捷键/既有能力**：沿用 v2.2.0 实现（拖动保存 `manual_pos`；快捷键在钩子线程消息循环中 `RegisterHotKey` 并可在保存后重注册）。
 
-## 已验证（v2.6.0 实测）
+## 已验证（v2.6.1 实测）
 
+- **托盘事件（v2.6.1）**：`setup_tray` 补上 `.on_tray_icon_event`：左键 `MouseButtonState::Up` 和左键双击调用 `open_settings_window`，右键菜单回调不变；`cargo check`、`cargo build --release` 通过，v2.6.1 测试版与安装版均正常启动并注册托盘/全局钩子。
 - **短词翻译（真实 API）**：v2.6.0 客户端实测 `Expand→展开`、`expand→展开`、`Expanded→展开的`、`Collapse→折叠`、`Settings→设置`、`Translation history→翻译历史`、`WoodEarth Downloader→WoodEarth 下载器`、`Apply→申请`、`Download→下载`、`Click to expand→点击以展开`、`Open source→开源`；`SelectionCard` 首次输出回显被 `short_output_bad` 拒绝，日志 `short text retry (first output rejected)` 后重试得到 `选择卡`。中文短词 `展开→expand`、`翻译历史→translation history`、`复制译文→Copy the translation`。长句仍走官方 Prompt + 流式输出，结果正常。
 - **单元测试**：`cargo test --lib` 5 项通过（原有 3 项分段测试 + `short_labels_are_detected` + `short_translation_cleanup_and_echo_detection`）。
 - **UI 渲染**：v2.5.1 测试与安装版均检查 computed style：浅色卡片背景 `rgb(255,255,255)`、边框 `rgb(17,17,17)`、文字 `rgb(17,17,17)`；深色卡片背景 `rgb(17,17,17)`、边框 `rgb(240,240,240)`、文字 `rgb(242,242,242)`；激活按钮浅色 `rgb(17,17,17)` 底/白字、深色 `rgb(242,242,242)` 底/深字；设置页背景 `rgb(244,244,244)`、侧栏 `rgb(250,250,250)`、主按钮黑底白字，界面无蓝色/彩色强调。
 - **设置页回归**：常规、动作、翻译、翻译高级、记录、关于六个页签均以 v2.5.1 新样式实机渲染并截图；保存、热键重载、翻译记录写入、关于页 BumpAPI 检查均正常；4 个动作行与 3 个颜色变量正常，无样式错位。
 - **应用图标**：`src-tauri/icons/` 全部重新生成黑白线条版（PNG 各尺寸 + 多尺寸 ICO），NSIS/MSI/便携版均使用新图标资源。
 - **翻译字数（真实 API）**：默认 `translate_chunk_chars=0`，提交 2,376 字符英文文本，日志 `chunks=1`、`max_tokens=5774`、`finish_reason=Some("stop")`；设置为 `600` 后 1,360 字符文本分为 3 段（594+594+169，每段 ≤ 600）并合并成功；`cargo test --lib` 3 项分段单元测试通过。
-- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.6.0`，`sha256=b7acb56e…a1df`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.5.1 返回 `has_update=true, latest_version=2.6.0`；查询 2.6.0 返回 `has_update=false`。
-- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.5.1 启动自动检查真实 BumpAPI，日志 `update: BumpAPI signature verified OK (ecdsa-p256-sha256-v1)`、`update: BumpAPI available latest=2.6.0 current=2.5.1`；`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,100,336 字节并校验 SHA-256 = `b7acb56e0a92c0a75b33a7eb3f5f43199937ae346b682f7a6dff00d377c3a1df`；调用安装助手后旧进程退出，静默安装并重启为 v2.6.0，安装目录版本号验证通过。
-- **安装包**：NSIS 2,100,336 字节、MSI 3,174,400 字节、便携版 6,110,720 字节；`ProductVersion=2.6.0`；`msiexec /a` 解出 `selection-card.exe` 6,110,720 字节版本 2.6.0。
+- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.6.1`，`sha256=3312e4f5…8a99`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.6.0 返回 `has_update=true, latest_version=2.6.1`；查询 2.6.1 返回 `has_update=false`。
+- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.6.0 启动自动检查真实 BumpAPI，`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,100,338 字节并校验 SHA-256 = `3312e4f58df9801629150b51cac74f4ffb4055d8213de53f20cdb0120a3e8a99`；调用安装助手后旧进程退出，静默安装并重启为 v2.6.1，安装目录版本号验证通过。
+- **安装包**：NSIS 2,100,338 字节、MSI 3,174,400 字节、便携版 6,110,720 字节；`ProductVersion=2.6.1`；`msiexec /a` 解出 `selection-card.exe` 6,110,720 字节版本 2.6.1。
 - **下载源可达性**：本机实测 GitHub Release 资产下载连接被重置，Gitee Release 镜像可直连下载；因此 BumpAPI 版本记录的 `download_url` 指向 Gitee 镜像（GitHub Release 仍同步上传）。客户端验签针对 BumpAPI 返回的 Gitee URL，随后仍校验同一 SHA-256。
 - **回归**：v2.4.0 的字数配置、v2.3.1 的 BumpAPI 验签/无更新隐藏按钮/移除接口地址，以及 v2.2 的流式逐字、拖动、快捷键保持沿用。
 
