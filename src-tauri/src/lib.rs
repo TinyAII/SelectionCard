@@ -147,8 +147,6 @@ struct SettingsUpdate {
     #[serde(default)]
     auto_check_update: Option<bool>,
     #[serde(default)]
-    update_feed_url: Option<String>,
-    #[serde(default)]
     actions: Option<Vec<ActionSetting>>,
     #[serde(default)]
     autostart: Option<bool>,
@@ -406,12 +404,8 @@ fn clear_translate_cache() -> usize {
 // ───────────────────────────── 自动更新（v2.2） ─────────────────────────────
 
 #[tauri::command]
-async fn check_for_update(
-    app: AppHandle,
-    endpoint: Option<String>,
-    current_version: Option<String>,
-) -> Result<updater::UpdateStatus, String> {
-    updater::check_update(Some(app), endpoint, current_version).await
+async fn check_for_update(app: AppHandle) -> Result<updater::UpdateStatus, String> {
+    updater::check_update(Some(app)).await
 }
 
 #[tauri::command]
@@ -530,7 +524,6 @@ fn save_settings(app: AppHandle, update: SettingsUpdate) -> Result<SettingsView,
     assign!(hotkey_speak);
     assign!(hotkey_settings);
     assign!(auto_check_update);
-    assign!(update_feed_url);
     assign!(actions);
     assign!(autostart);
 
@@ -1135,7 +1128,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
                 let _ = app.emit("open-settings-tab", "about");
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
-                    if let Err(e) = updater::check_update(Some(handle), None, None).await {
+                    if let Err(e) = updater::check_update(Some(handle)).await {
                         debug_log(format!("update: manual check failed: {e}"));
                     }
                 });
@@ -1344,7 +1337,7 @@ pub fn run() {
                         std::thread::sleep(Duration::from_secs(6));
                         let handle = update_handle;
                         tauri::async_runtime::spawn(async move {
-                            match updater::check_update(Some(handle), None, None).await {
+                            match updater::check_update(Some(handle)).await {
                                 Ok(st) => debug_log(format!(
                                     "update: auto check done available={} latest={:?}",
                                     st.available, st.latest_version

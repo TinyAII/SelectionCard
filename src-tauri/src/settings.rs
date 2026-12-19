@@ -60,8 +60,6 @@ pub struct Settings {
     pub hotkey_settings: String,
     /// 启动后自动检查更新
     pub auto_check_update: bool,
-    /// 自定义 BumpAPI 基础地址（字段名保留用于兼容旧配置）；留空使用 https://bump.tinyaii.cn
-    pub update_feed_url: String,
 
     pub actions: Vec<ActionSetting>,
     pub autostart: bool,
@@ -99,7 +97,6 @@ impl Default for Settings {
             hotkey_speak: "Ctrl+Alt+F10".to_string(),
             hotkey_settings: "Ctrl+Alt+F11".to_string(),
             auto_check_update: true,
-            update_feed_url: String::new(),
             actions: default_actions(),
             autostart: false,
         }
@@ -126,7 +123,6 @@ pub struct SettingsView {
     pub hotkey_speak: String,
     pub hotkey_settings: String,
     pub auto_check_update: bool,
-    pub update_feed_url: String,
     pub actions: Vec<ActionSetting>,
     pub autostart: bool,
     pub api_key_configured: bool,
@@ -195,7 +191,6 @@ pub fn view(s: &Settings) -> SettingsView {
         hotkey_speak: s.hotkey_speak.clone(),
         hotkey_settings: s.hotkey_settings.clone(),
         auto_check_update: s.auto_check_update,
-        update_feed_url: s.update_feed_url.clone(),
         actions: s.actions.clone(),
         autostart: s.autostart,
         api_key_configured: !key.is_empty(),
@@ -219,7 +214,6 @@ fn normalize(s: &mut Settings) {
     s.hotkey_translate = s.hotkey_translate.trim().to_string();
     s.hotkey_speak = s.hotkey_speak.trim().to_string();
     s.hotkey_settings = s.hotkey_settings.trim().to_string();
-    s.update_feed_url = s.update_feed_url.trim().to_string();
 
     if !THEMES.contains(&s.theme.as_str()) {
         s.theme = "system".to_string();

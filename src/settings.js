@@ -140,7 +140,6 @@ function populate(view) {
   $("hotkey_speak").value = view.hotkey_speak || "";
   $("hotkey_settings").value = view.hotkey_settings || "";
   $("auto_check_update").checked = view.auto_check_update !== false;
-  $("update_feed_url").value = view.update_feed_url || "";
 
   $("api_key").value = "";
   clearKeyPending = false;
@@ -184,7 +183,6 @@ function collectUpdate() {
     hotkey_speak: $("hotkey_speak").value.trim(),
     hotkey_settings: $("hotkey_settings").value.trim(),
     auto_check_update: $("auto_check_update").checked,
-    update_feed_url: $("update_feed_url").value.trim(),
     actions: actionState.map((a) => ({ id: a.id, enabled: !!a.enabled })),
     autostart: $("autostart").checked,
   };
@@ -466,7 +464,7 @@ async function checkForUpdate() {
   $("update-status").textContent = "正在检查更新…";
   $("update-meta").textContent = "正在访问 BumpAPI 版本服务并校验 ECDSA P-256 签名…";
   try {
-    const st = await invoke("check_for_update", { endpoint: null, currentVersion: null });
+    const st = await invoke("check_for_update");
     updateBusy = false;
     renderUpdateStatus(st);
   } catch (e) {

@@ -130,15 +130,6 @@ fn set_status(status: UpdateStatus, app: Option<&AppHandle>) {
     }
 }
 
-fn api_base(override_url: Option<String>) -> String {
-    let custom = override_url
-        .map(|u| u.trim().to_string())
-        .filter(|u| !u.is_empty())
-        .unwrap_or_else(|| crate::settings::get().update_feed_url.trim().to_string());
-    let base = if custom.is_empty() { BUMP_API_BASE.to_string() } else { custom };
-    base.trim_end_matches('/').to_string()
-}
-
 fn sha256_hex(bytes: &[u8]) -> String {
     let mut h = Sha256::new();
     h.update(bytes);
@@ -231,18 +222,11 @@ fn extract_asset_name(url: &str, version: &str) -> String {
 }
 
 /// 检查更新：调用 BumpAPI `/api/v1/check`，强制验证响应签名。
-/// `endpoint` 可覆盖 BumpAPI 基础地址（自建/测试）；`current_version_override` 仅用于测试。
-pub async fn check_update(
-    app: Option<AppHandle>,
-    endpoint: Option<String>,
-    current_version_override: Option<String>,
-) -> Result<UpdateStatus, String> {
+/// 接口地址固定为内置官方 BumpAPI，不提供运行时可配置入口。
+pub async fn check_update(app: Option<AppHandle>) -> Result<UpdateStatus, String> {
     let client = client()?;
-    let base = api_base(endpoint);
-    let reported_version = current_version_override
-        .map(|v| v.trim().to_string())
-        .filter(|v| !v.is_empty())
-        .unwrap_or_else(|| CURRENT_VERSION.to_string());
+    let base = BUMP_API_BASE.to_string();
+    let reported_version = CURRENT_VERSION.to_string();
     let check_url = format!("{base}/api/v1/check");
     crate::debug_log(format!(
         "update: BumpAPI checking {check_url} app_key={BUMP_APP_KEY} current={reported_version} platform={BUMP_PLATFORM} channel={BUMP_CHANNEL}"
