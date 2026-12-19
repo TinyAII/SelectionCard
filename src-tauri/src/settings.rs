@@ -1,0 +1,594 @@
+//! 设置与密钥存储（v2）。
+//!
+//! - 普通设置：`%APPDATA%\SelectionCard\settings.json`
+//! - API Key：Windows DPAPI 加密后写入 `%APPDATA%\SelectionCard\secret.dat`，不落明文
+//! - 首次启动自动迁移 v1 的 `config.json`（读取后清空其中的 api_key）
+//! - 可用环境变量 `SELECTION_CARD_DATA_DIR` 覆盖数据目录（测试用）
+//! - 环境变量 `SILICONFLOW_API_KEY` / `SILICONFLOW_MODEL` 可临时覆盖密钥/模型
+
+use std::path::PathBuf;
+use std::sync::{OnceLock, RwLock};
+
+use serde::{Deserialize, Serialize};
+
+pub const DEFAULT_BASE_URL: &str = "https://api.siliconflow.cn/v1";
+pub const DEFAULT_MODEL: &str = "tencent/Hunyuan-MT-7B";
+pub const DEFAULT_TIMEOUT_SECS: u64 = 30;
+pub const KNOWN_ACTIONS: [&str; 4] = ["copy", "translate", "search", "speak"];
+pub const THEMES: [&str; 3] = ["system", "light", "dark"];
+pub const TARGET_LANGS: [&str; 9] = ["auto", "zh", "en", "ja", "ko", "fr", "de", "es", "ru"];
+pub const SEARCH_ENGINES: [&str; 3] = ["bing", "baidu", "google"];
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ActionSetting {
+    pub id: String,
+    pub enabled: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// 绝不直接序列化进 settings.json
+    #[serde(skip)]
+    pub api_key: String,
+    /// 当前密钥是否来自环境变量（来自环境变量时不写回 secret.dat）
+    #[serde(skip)]
+    pub key_from_env: bool,
+
+    pub base_url: String,
+    pub model: String,
+    pub timeout_secs: u64,
+
+    pub trigger_drag: bool,
+    pub trigger_double_click: bool,
+    pub min_drag_px: u32,
+    pub blacklist: Vec<String>,
+    /// 优先用 UI Automation 直接读取选区，失败再回退到剪贴板 Ctrl+C
+    pub prefer_uia: bool,
+
+    pub theme: String,
+    pub target_lang: String,
+    pub search_engine: String,
+    /// 术语表：每行一条“原文=译文”或“原文=>译文”
+    pub glossary: Vec<String>,
+    /// 是否把翻译结果保存到本机历史记录
+    pub save_history: bool,
+
+    /// 全局快捷键（留空禁用），如 "Ctrl+Alt+T"
+    pub hotkey_translate: String,
+    pub hotkey_speak: String,
+    pub hotkey_settings: String,
+    /// 启动后自动检查更新
+    pub auto_check_update: bool,
+    /// 自定义更新源 latest.json 地址；留空使用内置 GitHub Releases + Gitee 镜像
+    pub update_feed_url: String,
+
+    pub actions: Vec<ActionSetting>,
+    pub autostart: bool,
+}
+
+fn default_actions() -> Vec<ActionSetting> {
+    KNOWN_ACTIONS
+        .iter()
+        .map(|id| ActionSetting {
+            id: (*id).to_string(),
+            enabled: true,
+        })
+        .collect()
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            api_key: String::new(),
+            key_from_env: false,
+            base_url: DEFAULT_BASE_URL.to_string(),
+            model: DEFAULT_MODEL.to_string(),
+            timeout_secs: DEFAULT_TIMEOUT_SECS,
+            trigger_drag: true,
+            trigger_double_click: true,
+            min_drag_px: 5,
+            blacklist: Vec::new(),
+            prefer_uia: true,
+            theme: "system".to_string(),
+            target_lang: "auto".to_string(),
+            search_engine: "bing".to_string(),
+            glossary: Vec::new(),
+            save_history: true,
+            hotkey_translate: "Ctrl+Alt+F9".to_string(),
+            hotkey_speak: "Ctrl+Alt+F10".to_string(),
+            hotkey_settings: "Ctrl+Alt+F11".to_string(),
+            auto_check_update: true,
+            update_feed_url: String::new(),
+            actions: default_actions(),
+            autostart: false,
+        }
+    }
+}
+
+/// 返回给前端的设置视图：不包含完整 API Key
+#[derive(Debug, Clone, Serialize)]
+pub struct SettingsView {
+    pub base_url: String,
+    pub model: String,
+    pub timeout_secs: u64,
+    pub trigger_drag: bool,
+    pub trigger_double_click: bool,
+    pub min_drag_px: u32,
+    pub blacklist: Vec<String>,
+    pub prefer_uia: bool,
+    pub theme: String,
+    pub target_lang: String,
+    pub search_engine: String,
+    pub glossary: Vec<String>,
+    pub save_history: bool,
+    pub hotkey_translate: String,
+    pub hotkey_speak: String,
+    pub hotkey_settings: String,
+    pub auto_check_update: bool,
+    pub update_feed_url: String,
+    pub actions: Vec<ActionSetting>,
+    pub autostart: bool,
+    pub api_key_configured: bool,
+    pub api_key_hint: String,
+    pub data_dir: String,
+}
+
+static SETTINGS: OnceLock<RwLock<Settings>> = OnceLock::new();
+
+fn cell() -> &'static RwLock<Settings> {
+    SETTINGS.get_or_init(|| RwLock::new(Settings::default()))
+}
+
+pub fn get() -> Settings {
+    cell().read().unwrap().clone()
+}
+
+pub fn data_dir() -> PathBuf {
+    if let Ok(dir) = std::env::var("SELECTION_CARD_DATA_DIR") {
+        let dir = dir.trim();
+        if !dir.is_empty() {
+            return PathBuf::from(dir);
+        }
+    }
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        let appdata = appdata.trim();
+        if !appdata.is_empty() {
+            return PathBuf::from(appdata).join("SelectionCard");
+        }
+    }
+    std::env::current_dir()
+        .unwrap_or_else(|_| PathBuf::from("."))
+        .join(".selection-card")
+}
+
+pub fn view(s: &Settings) -> SettingsView {
+    let key = s.api_key.trim();
+    let hint = if key.is_empty() {
+        String::new()
+    } else {
+        let tail: String = key
+            .chars()
+            .rev()
+            .take(4)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect();
+        format!("已保存（尾号 {tail}）")
+    };
+    SettingsView {
+        base_url: s.base_url.clone(),
+        model: s.model.clone(),
+        timeout_secs: s.timeout_secs,
+        trigger_drag: s.trigger_drag,
+        trigger_double_click: s.trigger_double_click,
+        min_drag_px: s.min_drag_px,
+        blacklist: s.blacklist.clone(),
+        prefer_uia: s.prefer_uia,
+        theme: s.theme.clone(),
+        target_lang: s.target_lang.clone(),
+        search_engine: s.search_engine.clone(),
+        glossary: s.glossary.clone(),
+        save_history: s.save_history,
+        hotkey_translate: s.hotkey_translate.clone(),
+        hotkey_speak: s.hotkey_speak.clone(),
+        hotkey_settings: s.hotkey_settings.clone(),
+        auto_check_update: s.auto_check_update,
+        update_feed_url: s.update_feed_url.clone(),
+        actions: s.actions.clone(),
+        autostart: s.autostart,
+        api_key_configured: !key.is_empty(),
+        api_key_hint: hint,
+        data_dir: data_dir().to_string_lossy().to_string(),
+    }
+}
+
+fn normalize(s: &mut Settings) {
+    s.api_key = s.api_key.trim().to_string();
+    s.base_url = s.base_url.trim().trim_end_matches('/').to_string();
+    if s.base_url.is_empty() {
+        s.base_url = DEFAULT_BASE_URL.to_string();
+    }
+    s.model = s.model.trim().to_string();
+    if s.model.is_empty() {
+        s.model = DEFAULT_MODEL.to_string();
+    }
+    s.timeout_secs = s.timeout_secs.clamp(5, 180);
+    s.min_drag_px = s.min_drag_px.clamp(2, 40);
+    s.hotkey_translate = s.hotkey_translate.trim().to_string();
+    s.hotkey_speak = s.hotkey_speak.trim().to_string();
+    s.hotkey_settings = s.hotkey_settings.trim().to_string();
+    s.update_feed_url = s.update_feed_url.trim().to_string();
+
+    if !THEMES.contains(&s.theme.as_str()) {
+        s.theme = "system".to_string();
+    }
+    if !TARGET_LANGS.contains(&s.target_lang.as_str()) {
+        s.target_lang = "auto".to_string();
+    }
+    if !SEARCH_ENGINES.contains(&s.search_engine.as_str()) {
+        s.search_engine = "bing".to_string();
+    }
+
+    // 黑名单：去空白、转小写、去重
+    let mut black = Vec::new();
+    for item in &s.blacklist {
+        let v = item.trim().to_ascii_lowercase();
+        if !v.is_empty() && !black.contains(&v) {
+            black.push(v);
+        }
+    }
+    s.blacklist = black;
+
+    // 术语表：逐行去空白、去重
+    let mut glossary = Vec::new();
+    for item in &s.glossary {
+        let v = item.trim().to_string();
+        if !v.is_empty() && !glossary.contains(&v) && glossary.len() < 300 {
+            glossary.push(v);
+        }
+    }
+    s.glossary = glossary;
+
+    // 动作：只保留已知 id，去重，并补齐缺失项（默认启用）
+    let mut actions: Vec<ActionSetting> = Vec::new();
+    for a in &s.actions {
+        if KNOWN_ACTIONS.contains(&a.id.as_str()) && !actions.iter().any(|x| x.id == a.id) {
+            actions.push(ActionSetting {
+                id: a.id.clone(),
+                enabled: a.enabled,
+            });
+        }
+    }
+    for id in KNOWN_ACTIONS {
+        if !actions.iter().any(|x| x.id == id) {
+            actions.push(ActionSetting {
+                id: id.to_string(),
+                enabled: true,
+            });
+        }
+    }
+    s.actions = actions;
+}
+
+fn write_settings_file(s: &Settings) -> Result<(), String> {
+    let dir = data_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("创建数据目录失败（{}）：{e}", dir.display()))?;
+    let json = serde_json::to_string_pretty(s).map_err(|e| format!("序列化设置失败：{e}"))?;
+    std::fs::write(dir.join("settings.json"), json).map_err(|e| format!("写入设置失败：{e}"))
+}
+
+fn write_secret(s: &Settings) -> Result<(), String> {
+    if s.key_from_env {
+        return Ok(());
+    }
+    let dir = data_dir();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("创建数据目录失败：{e}"))?;
+    let path = dir.join("secret.dat");
+    if s.api_key.is_empty() {
+        let _ = std::fs::remove_file(path);
+        return Ok(());
+    }
+    let cipher = dpapi::protect(s.api_key.as_bytes())?;
+    std::fs::write(&path, cipher).map_err(|e| format!("写入加密密钥失败：{e}"))
+}
+
+fn read_secret() -> Option<String> {
+    let path = data_dir().join("secret.dat");
+    let cipher = std::fs::read(path).ok()?;
+    if cipher.is_empty() {
+        return None;
+    }
+    match dpapi::unprotect(&cipher) {
+        Ok(key) if !key.trim().is_empty() => Some(key),
+        Ok(_) => None,
+        Err(e) => {
+            crate::debug_log(format!("settings: secret.dat 解密失败：{e}"));
+            None
+        }
+    }
+}
+
+/// v1 旧配置结构，仅用于迁移
+#[derive(Deserialize, Default)]
+struct LegacyConfig {
+    #[serde(default)]
+    api_key: String,
+    #[serde(default)]
+    base_url: String,
+    #[serde(default)]
+    model: String,
+    #[serde(default)]
+    timeout_secs: u64,
+}
+
+fn legacy_candidates() -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    if let Ok(explicit) = std::env::var("SELECTION_CARD_CONFIG") {
+        let p = explicit.trim();
+        if !p.is_empty() {
+            out.push(PathBuf::from(p));
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            out.push(dir.join("config.json"));
+        }
+    }
+    out.push(data_dir().join("config.json"));
+    if let Ok(cwd) = std::env::current_dir() {
+        out.push(cwd.join("config.json"));
+    }
+    out
+}
+
+/// 把旧配置里的 api_key 清空（其余字段保留），避免磁盘上残留明文密钥
+fn strip_legacy_key(path: &PathBuf) {
+    let Ok(text) = std::fs::read_to_string(path) else {
+        return;
+    };
+    let Ok(mut value) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return;
+    };
+    if let Some(obj) = value.as_object_mut() {
+        let had_key = obj
+            .get("api_key")
+            .and_then(|v| v.as_str())
+            .map(|v| !v.trim().is_empty())
+            .unwrap_or(false);
+        if had_key {
+            obj.insert("api_key".to_string(), serde_json::Value::String(String::new()));
+            if let Ok(pretty) = serde_json::to_string_pretty(&value) {
+                let _ = std::fs::write(path, pretty);
+                crate::debug_log(format!("settings: 已迁移并清空旧配置中的明文 api_key（{}）", path.display()));
+            }
+        }
+    }
+}
+
+/// 进程启动时调用一次：加载设置、迁移旧配置、应用环境变量覆盖
+pub fn init() -> Settings {
+    let dir = data_dir();
+    let _ = std::fs::create_dir_all(&dir);
+
+    let settings_path = dir.join("settings.json");
+    let existed = settings_path.is_file();
+    let mut s = if existed {
+        match std::fs::read_to_string(&settings_path)
+            .map_err(|e| e.to_string())
+            .and_then(|t| serde_json::from_str::<Settings>(&t).map_err(|e| e.to_string()))
+        {
+            Ok(v) => v,
+            Err(e) => {
+                crate::debug_log(format!("settings: settings.json 读取失败，使用默认值：{e}"));
+                Settings::default()
+            }
+        }
+    } else {
+        Settings::default()
+    };
+
+    // 1. 加密存储的密钥
+    if let Some(key) = read_secret() {
+        s.api_key = key;
+    }
+
+    // 2. 从 v1 的 config.json 迁移
+    if s.api_key.is_empty() {
+        for path in legacy_candidates() {
+            if !path.is_file() {
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let Ok(legacy) = serde_json::from_str::<LegacyConfig>(&text) else {
+                continue;
+            };
+            if legacy.api_key.trim().is_empty() {
+                continue;
+            }
+            crate::debug_log(format!("settings: 迁移旧配置 {}", path.display()));
+            s.api_key = legacy.api_key.trim().to_string();
+            if !existed {
+                if !legacy.base_url.trim().is_empty() {
+                    s.base_url = legacy.base_url.trim().to_string();
+                }
+                if !legacy.model.trim().is_empty() {
+                    s.model = legacy.model.trim().to_string();
+                }
+                if legacy.timeout_secs > 0 {
+                    s.timeout_secs = legacy.timeout_secs;
+                }
+            }
+            normalize(&mut s);
+            if let Err(e) = write_settings_file(&s).and_then(|_| write_secret(&s)) {
+                crate::debug_log(format!("settings: 迁移保存失败：{e}"));
+            } else {
+                strip_legacy_key(&path);
+            }
+            break;
+        }
+    }
+
+    // 3. 环境变量临时覆盖（不写回 secret.dat）
+    if let Ok(key) = std::env::var("SILICONFLOW_API_KEY") {
+        let key = key.trim();
+        if !key.is_empty() {
+            s.api_key = key.to_string();
+            s.key_from_env = true;
+        }
+    }
+    if let Ok(model) = std::env::var("SILICONFLOW_MODEL") {
+        let model = model.trim();
+        if !model.is_empty() {
+            s.model = model.to_string();
+        }
+    }
+
+    normalize(&mut s);
+
+    // 首次启动，或旧版本 settings.json 缺少新字段 / 迁移后动作列表发生变化时，回写规范化后的设置
+    let need_write = !existed
+        || !settings_path.is_file()
+        || serde_json::to_string_pretty(&s)
+            .ok()
+            .map(|normalized| std::fs::read_to_string(&settings_path).map(|old| old != normalized).unwrap_or(true))
+            .unwrap_or(false);
+    if need_write {
+        if let Err(e) = write_settings_file(&s) {
+            crate::debug_log(format!("settings: 写入规范化设置失败：{e}"));
+        }
+    }
+
+    *cell().write().unwrap() = s.clone();
+    s
+}
+
+/// 校验、落盘并更新内存中的设置；返回规范化后的设置
+pub fn persist(mut new_settings: Settings) -> Result<Settings, String> {
+    normalize(&mut new_settings);
+    write_settings_file(&new_settings)?;
+    write_secret(&new_settings)?;
+    *cell().write().unwrap() = new_settings.clone();
+    Ok(new_settings)
+}
+
+// ───────────────────────────── 开机自启 ─────────────────────────────
+
+#[cfg(target_os = "windows")]
+pub fn apply_autostart(enabled: bool) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let exe = std::env::current_exe().map_err(|e| format!("获取程序路径失败：{e}"))?;
+    let mut cmd = std::process::Command::new("reg");
+    if enabled {
+        let value = format!("\"{}\"", exe.display());
+        cmd.args([
+            "add",
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+            "/v",
+            "SelectionCard",
+            "/t",
+            "REG_SZ",
+            "/d",
+            &value,
+            "/f",
+        ]);
+    } else {
+        cmd.args([
+            "delete",
+            r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
+            "/v",
+            "SelectionCard",
+            "/f",
+        ]);
+    }
+    let status = cmd
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
+        .map_err(|e| format!("写入开机自启设置失败：{e}"))?;
+    if enabled && !status.success() {
+        return Err(format!("设置开机自启失败（reg 退出码 {:?}）", status.code()));
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn apply_autostart(_enabled: bool) -> Result<(), String> {
+    Err("当前平台不支持开机自启".into())
+}
+
+// ───────────────────────────── DPAPI ─────────────────────────────
+
+#[cfg(target_os = "windows")]
+mod dpapi {
+    use windows::Win32::Foundation::{LocalFree, HLOCAL};
+    use windows::Win32::Security::Cryptography::{
+        CryptProtectData, CryptUnprotectData, CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN,
+    };
+
+    fn take_blob(blob: CRYPT_INTEGER_BLOB) -> Vec<u8> {
+        let out = if blob.pbData.is_null() || blob.cbData == 0 {
+            Vec::new()
+        } else {
+            unsafe { std::slice::from_raw_parts(blob.pbData, blob.cbData as usize).to_vec() }
+        };
+        unsafe {
+            let _ = LocalFree(HLOCAL(blob.pbData as *mut core::ffi::c_void));
+        }
+        out
+    }
+
+    pub fn protect(plain: &[u8]) -> Result<Vec<u8>, String> {
+        unsafe {
+            let input = CRYPT_INTEGER_BLOB {
+                cbData: plain.len() as u32,
+                pbData: plain.as_ptr() as *mut u8,
+            };
+            let mut output = CRYPT_INTEGER_BLOB {
+                cbData: 0,
+                pbData: std::ptr::null_mut(),
+            };
+            CryptProtectData(
+                &input,
+                None,
+                None,
+                None,
+                None,
+                CRYPTPROTECT_UI_FORBIDDEN,
+                &mut output,
+            )
+            .map_err(|e| format!("Windows DPAPI 加密失败：{e}"))?;
+            Ok(take_blob(output))
+        }
+    }
+
+    pub fn unprotect(cipher: &[u8]) -> Result<String, String> {
+        unsafe {
+            let input = CRYPT_INTEGER_BLOB {
+                cbData: cipher.len() as u32,
+                pbData: cipher.as_ptr() as *mut u8,
+            };
+            let mut output = CRYPT_INTEGER_BLOB {
+                cbData: 0,
+                pbData: std::ptr::null_mut(),
+            };
+            CryptUnprotectData(&input, None, None, None, None, 0, &mut output)
+                .map_err(|e| format!("Windows DPAPI 解密失败：{e}"))?;
+            let bytes = take_blob(output);
+            String::from_utf8(bytes).map_err(|_| "解密后的 API Key 不是有效的 UTF-8".to_string())
+        }
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+mod dpapi {
+    pub fn protect(_plain: &[u8]) -> Result<Vec<u8>, String> {
+        Err("当前平台不支持 DPAPI".into())
+    }
+    pub fn unprotect(_cipher: &[u8]) -> Result<String, String> {
+        Err("当前平台不支持 DPAPI".into())
+    }
+}

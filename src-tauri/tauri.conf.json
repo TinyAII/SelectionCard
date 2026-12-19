@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "SelectionCard",
+  "version": "2.2.0",
+  "identifier": "com.xiaojie.selectioncard",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "publisher": "XIAOJIE",
+    "copyright": "Copyright © 2026 XIAOJIE",
+    "category": "Utility",
+    "shortDescription": "划词悬浮卡片：拖选或双击文字即弹出复制、翻译、搜索、朗读",
+    "longDescription": "划词卡片 SelectionCard：在任意 Windows 应用中拖选或双击文字，弹出不抢焦点的悬浮卡片，提供复制、翻译（硅基流动 Hunyuan-MT-7B，支持术语表与长文分段）、搜索、朗读、历史收藏与可配置设置。",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["SimpChinese", "English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "compression": "lzma",
+        "startMenuFolder": "SelectionCard"
+      },
+      "wix": {
+        "language": "zh-CN"
+      }
+    }
+  }
+}

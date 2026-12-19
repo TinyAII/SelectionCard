@@ -1,0 +1,23 @@
+target/
+src-tauri/target/
+src-tauri/gen/
+node_modules/
+*.log
+# 本地密钥配置（不要提交）
+config.json
+dist/config.json
+# 开发自测临时产物
+dist/
+scripts/dev/test_data/
+scripts/dev/test_dist/
+scripts/dev/testdata*/
+scripts/dev/update_feed/
+scripts/dev/appdata_backup*/
+scripts/dev/v22_debug*.log
+scripts/dev/activate_debug.log
+scripts/dev/rect.json
+scripts/dev/debug.log
+scripts/dev/*.png
+scripts/dev/install_debug.log
+scripts/dev/msi_extract/
+scripts/dev/msi_extract*/

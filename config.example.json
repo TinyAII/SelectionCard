@@ -1,0 +1,6 @@
+{
+  "api_key": "在此填写硅基流动 API Key",
+  "base_url": "https://api.siliconflow.cn/v1",
+  "model": "tencent/Hunyuan-MT-7B",
+  "timeout_secs": 30
+}

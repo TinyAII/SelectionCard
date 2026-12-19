@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>划词卡片 · 设置</title>
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="logo">划</div>
+          <div>
+            <div class="brand-name">划词卡片</div>
+            <div class="brand-sub" id="brand-version">v2.0.0</div>
+          </div>
+        </div>
+        <nav id="tabs">
+          <button class="tab active" type="button" data-tab="general">常规</button>
+          <button class="tab" type="button" data-tab="actions">动作</button>
+          <button class="tab" type="button" data-tab="translate">翻译</button>
+          <button class="tab" type="button" data-tab="history">记录</button>
+          <button class="tab" type="button" data-tab="about">关于</button>
+        </nav>
+        <div class="side-tip">修改后点击右下角<br />「保存并应用」生效</div>
+      </aside>
+
+      <main class="main">
+        <div class="content" id="content">
+          <!-- 常规 -->
+          <section class="pane active" id="pane-general">
+            <h2>常规</h2>
+            <p class="lead">控制什么时候弹出卡片，以及外观、搜索与启动行为。</p>
+
+            <div class="group">
+              <div class="group-title">触发方式</div>
+              <label class="switch-row">
+                <input type="checkbox" id="trigger_drag" />
+                <div>
+                  <div class="row-title">拖选文字后弹出</div>
+                  <div class="row-desc">按住左键拖选超过阈值的文字后松开鼠标。</div>
+                </div>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="trigger_double_click" />
+                <div>
+                  <div class="row-title">双击选词后弹出</div>
+                  <div class="row-desc">在任意应用中双击一个词，松开后弹出卡片。</div>
+                </div>
+              </label>
+              <label class="field inline">
+                <span>拖动判定阈值</span>
+                <div class="input-unit"><input type="number" id="min_drag_px" min="2" max="40" step="1" /><span>px</span></div>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="prefer_uia" />
+                <div>
+                  <div class="row-title">优先用 UI Automation 直接读取选区</div>
+                  <div class="row-desc">浏览器、Office 等支持 TextPattern 的控件直接读取选区、不触碰剪贴板；不支持时自动回退 Ctrl+C。</div>
+                </div>
+              </label>
+            </div>
+
+            <div class="group">
+              <div class="group-title">外观</div>
+              <label class="field inline">
+                <span>卡片主题</span>
+                <select id="theme">
+                  <option value="system">跟随系统</option>
+                  <option value="light">浅色</option>
+                  <option value="dark">深色</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="group">
+              <div class="group-title">全局快捷键</div>
+              <label class="field">
+                <span>翻译当前选中文字</span>
+                <input type="text" id="hotkey_translate" placeholder="Ctrl+Alt+F9（留空禁用）" spellcheck="false" />
+              </label>
+              <label class="field">
+                <span>朗读当前选中文字</span>
+                <input type="text" id="hotkey_speak" placeholder="Ctrl+Alt+F10（留空禁用）" spellcheck="false" />
+              </label>
+              <label class="field">
+                <span>打开设置窗口</span>
+                <input type="text" id="hotkey_settings" placeholder="Ctrl+Alt+F11（留空禁用）" spellcheck="false" />
+              </label>
+              <div class="hint">格式：修饰键 <code>Ctrl</code>/<code>Alt</code>/<code>Shift</code>/<code>Win</code> + 主键（A-Z、0-9、F1-F24、Space 等），用 <code>+</code> 连接，至少包含一个修饰键；留空可禁用。保存后立即重新注册；如被其他软件占用会在调试日志中记录失败。</div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">搜索</div>
+              <label class="field inline">
+                <span>默认搜索引擎</span>
+                <select id="search_engine">
+                  <option value="bing">必应 Bing</option>
+                  <option value="baidu">百度</option>
+                  <option value="google">Google</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="group">
+              <div class="group-title">启动</div>
+              <label class="switch-row">
+                <input type="checkbox" id="autostart" />
+                <div>
+                  <div class="row-title">开机自动启动</div>
+                  <div class="row-desc">登录 Windows 后在后台启动划词卡片，只显示托盘图标。</div>
+                </div>
+              </label>
+            </div>
+
+            <div class="group">
+              <div class="group-title">应用黑名单</div>
+              <p class="hint">这些进程处于前台时不会取词，每行一个进程名（如 chrome.exe 或 chrome）。本程序自身始终忽略。</p>
+              <textarea id="blacklist" rows="4" placeholder="例：&#10;chrome.exe&#10;Code.exe" spellcheck="false"></textarea>
+            </div>
+          </section>
+
+          <!-- 动作 -->
+          <section class="pane" id="pane-actions">
+            <h2>动作</h2>
+            <p class="lead">勾选要在卡片上显示的动作，用 ↑ ↓ 调整顺序。保存后卡片动作条立即更新。</p>
+            <div id="actions-list" class="actions-list"></div>
+            <div class="note">动作条上的图钉按钮用于固定卡片：固定后点击外部不会隐藏，按 Esc、再次取词或取消固定后恢复。</div>
+          </section>
+
+          <!-- 翻译 -->
+          <section class="pane" id="pane-translate">
+            <h2>翻译</h2>
+            <p class="lead">通过硅基流动（SiliconFlow）的 OpenAI 兼容接口调用腾讯混元翻译模型。</p>
+
+            <div class="group">
+              <div class="group-title">模型服务</div>
+              <label class="field">
+                <span>API Key</span>
+                <div class="key-row">
+                  <input type="password" id="api_key" autocomplete="off" placeholder="留空表示保持已保存的 Key 不变" />
+                  <button type="button" class="btn ghost small" id="btn-clear-key">清除已保存的 Key</button>
+                </div>
+                <div class="hint" id="key-hint">尚未配置</div>
+              </label>
+              <label class="field">
+                <span>接口地址（OpenAI 兼容 Base URL）</span>
+                <input type="text" id="base_url" placeholder="https://api.siliconflow.cn/v1" spellcheck="false" />
+              </label>
+              <label class="field">
+                <span>模型</span>
+                <input type="text" id="model" placeholder="tencent/Hunyuan-MT-7B" spellcheck="false" />
+              </label>
+              <label class="field inline">
+                <span>目标语言</span>
+                <select id="target_lang">
+                  <option value="auto">自动（中 → 英，其他 → 中）</option>
+                  <option value="zh">中文</option>
+                  <option value="en">英文</option>
+                  <option value="ja">日文</option>
+                  <option value="ko">韩文</option>
+                  <option value="fr">法文</option>
+                  <option value="de">德文</option>
+                  <option value="es">西班牙文</option>
+                  <option value="ru">俄文</option>
+                </select>
+              </label>
+              <label class="field inline">
+                <span>请求超时</span>
+                <div class="input-unit"><input type="number" id="timeout_secs" min="5" max="180" step="1" /><span>秒</span></div>
+              </label>
+              <div class="hint">API Key 使用 Windows DPAPI 加密后保存在本机数据目录，不写入源码或明文配置；「测试翻译」不会修改已保存的设置。</div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">术语表与长文</div>
+              <label class="field">
+                <span>术语表（每行一条）</span>
+                <textarea id="glossary" rows="4" placeholder="例：&#10;Selection Card=划词卡片&#10;siliconflow=>硅基流动" spellcheck="false"></textarea>
+                <div class="hint">支持 <code>=</code>、<code>=&gt;</code>、<code>→</code> 或 Tab 分隔原文与指定译法；仅非空时附加到 Prompt。超过 1800 字的文本会自动按句子/换行分段翻译并合并。</div>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="save_history" />
+                <div>
+                  <div class="row-title">保存翻译历史</div>
+                  <div class="row-desc">把成功的卡片翻译原文与译文保存到本机 history.json（最多 200 条，可在「记录」页收藏或删除）；关闭后不再新增。</div>
+                </div>
+              </label>
+            </div>
+
+            <div class="group">
+              <div class="group-title">测试翻译</div>
+              <label class="field">
+                <span>测试文本</span>
+                <textarea id="test_text" rows="3" spellcheck="false">Hello world, this is a selection card.</textarea>
+              </label>
+              <div class="test-row">
+                <div class="btn-row">
+                  <button type="button" class="btn" id="btn-test">测试翻译</button>
+                  <button type="button" class="btn ghost" id="btn-clear-cache">清除翻译缓存</button>
+                </div>
+                <div id="test-status" class="test-status">使用当前表单里的参数发起一次真实请求（输入框里填写了新 Key 会优先使用新 Key）。</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 记录 -->
+          <section class="pane" id="pane-history">
+            <h2>翻译记录</h2>
+            <p class="lead">最近成功的卡片翻译会保存在本机 history.json（最多 200 条）。收藏的记录不会被「清空非收藏」删除。</p>
+            <div class="history-toolbar">
+              <div id="history-summary" class="history-summary">正在加载…</div>
+              <button type="button" class="btn ghost small" id="btn-clear-history">清空非收藏</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+            <div class="note">原文与译文可能包含敏感内容：历史只保存在本机数据目录，可在「翻译」页关闭保存，或在这里删除。</div>
+          </section>
+
+          <!-- 关于 -->
+          <section class="pane" id="pane-about">
+            <h2>关于</h2>
+            <p class="lead">划词卡片 v2 — 选中文字，即刻处理。</p>
+            <div class="group info-grid">
+              <div class="info-label">版本</div>
+              <div id="about-version">-</div>
+              <div class="info-label">程序路径</div>
+              <div id="about-exe" class="mono">-</div>
+              <div class="info-label">数据目录</div>
+              <div id="about-data" class="mono">-</div>
+              <div class="info-label">设置文件</div>
+              <div class="mono">settings.json（不含密钥）</div>
+              <div class="info-label">密钥存储</div>
+              <div>secret.dat（Windows DPAPI 加密，仅当前用户可解密）</div>
+              <div class="info-label">历史记录</div>
+              <div class="mono">history.json（仅本机，最多 200 条）</div>
+            </div>
+            <div class="group" id="update-group">
+              <div class="group-title">自动更新</div>
+              <div id="update-status" class="update-status">尚未检查更新</div>
+              <div id="update-meta" class="update-meta"></div>
+              <pre id="update-notes" class="update-notes hidden"></pre>
+              <label class="field">
+                <span>自定义更新源（可选）</span>
+                <input type="text" id="update_feed_url" placeholder="留空使用内置 GitHub Releases / Gitee 镜像" spellcheck="false" />
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" id="auto_check_update" />
+                <div>
+                  <div class="row-title">启动时自动检查更新</div>
+                  <div class="row-desc">约 6 秒后后台检查 latest.json；发现新版本只在托盘提示，不会未经确认自动安装。</div>
+                </div>
+              </label>
+              <div class="about-actions update-actions">
+                <button type="button" class="btn" id="btn-check-update">检查更新</button>
+                <button type="button" class="btn ghost hidden" id="btn-download-update">下载更新</button>
+                <button type="button" class="btn primary hidden" id="btn-install-update">重启并安装</button>
+                <button type="button" class="btn ghost" id="btn-release-page">打开发布页</button>
+              </div>
+            </div>
+            <div class="about-actions">
+              <button type="button" class="btn" id="btn-open-data">打开数据目录</button>
+              <button type="button" class="btn" id="btn-admin">以管理员身份重启</button>
+              <button type="button" class="btn danger" id="btn-quit">退出划词卡片</button>
+            </div>
+            <div class="hint" id="about-status"></div>
+          </section>
+        </div>
+
+        <footer class="footer">
+          <div id="save-status" class="save-status"></div>
+          <button type="button" class="btn primary" id="btn-save">保存并应用</button>
+        </footer>
+      </main>
+    </div>
+    <script src="settings.js"></script>
+  </body>
+</html>

@@ -1,0 +1,2 @@
+Hello world, this is a selection card test.
+你好，这是一段用来测试划词卡片的文字。

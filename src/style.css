@@ -1,0 +1,287 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --card-bg: #ffffff;
+  --border: rgba(15, 23, 42, 0.07);
+  --text: #3f4a5a;
+  --text-strong: #1f2937;
+  --muted: #8a94a6;
+  --hover-bg: #eef4ff;
+  --hover-text: #2563eb;
+  --ok-bg: #ecfdf5;
+  --ok-text: #059669;
+  --err-bg: #fef2f2;
+  --err-text: #dc2626;
+  --divider: #eef1f5;
+  --dot: #3b82f6;
+  --shadow: 0 6px 22px rgba(15, 23, 42, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
+  --mini-bg: #f1f5f9;
+  --mini-hover: #e2e8f0;
+  --scrollbar: #d7dde6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --card-bg: #1b1f27;
+    --border: rgba(255, 255, 255, 0.08);
+    --text: #cbd5e1;
+    --text-strong: #e5e7eb;
+    --muted: #8b95a7;
+    --hover-bg: rgba(59, 130, 246, 0.18);
+    --hover-text: #93c5fd;
+    --ok-bg: rgba(16, 185, 129, 0.16);
+    --ok-text: #6ee7b7;
+    --err-bg: rgba(248, 113, 113, 0.14);
+    --err-text: #fca5a5;
+    --divider: #2b3240;
+    --dot: #60a5fa;
+    --shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.35);
+    --mini-bg: #2a3140;
+    --mini-hover: #343d4f;
+    --scrollbar: #3b4658;
+  }
+}
+
+:root[data-theme="light"] {
+  --card-bg: #ffffff;
+  --border: rgba(15, 23, 42, 0.07);
+  --text: #3f4a5a;
+  --text-strong: #1f2937;
+  --muted: #8a94a6;
+  --hover-bg: #eef4ff;
+  --hover-text: #2563eb;
+  --ok-bg: #ecfdf5;
+  --ok-text: #059669;
+  --err-bg: #fef2f2;
+  --err-text: #dc2626;
+  --divider: #eef1f5;
+  --dot: #3b82f6;
+  --shadow: 0 6px 22px rgba(15, 23, 42, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
+  --mini-bg: #f1f5f9;
+  --mini-hover: #e2e8f0;
+  --scrollbar: #d7dde6;
+}
+
+:root[data-theme="dark"] {
+  --card-bg: #1b1f27;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #cbd5e1;
+  --text-strong: #e5e7eb;
+  --muted: #8b95a7;
+  --hover-bg: rgba(59, 130, 246, 0.18);
+  --hover-text: #93c5fd;
+  --ok-bg: rgba(16, 185, 129, 0.16);
+  --ok-text: #6ee7b7;
+  --err-bg: rgba(248, 113, 113, 0.14);
+  --err-text: #fca5a5;
+  --divider: #2b3240;
+  --dot: #60a5fa;
+  --shadow: 0 8px 26px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.35);
+  --mini-bg: #2a3140;
+  --mini-hover: #343d4f;
+  --scrollbar: #3b4658;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  font-family: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* padding 留出透明边距给卡片阴影；数值需与后端 SHADOW_MARGIN 一致 */
+#wrap {
+  display: inline-block;
+  padding: 14px;
+}
+
+#card {
+  width: max-content;
+  min-width: 300px;
+  background: var(--card-bg);
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  user-select: none;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+#bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 5px 6px;
+}
+
+#actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.08s;
+}
+
+.tool svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.tool:hover {
+  background: var(--hover-bg);
+  color: var(--hover-text);
+}
+
+.tool:active {
+  transform: scale(0.96);
+}
+
+.tool.ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+.tool.err {
+  background: var(--err-bg);
+  color: var(--err-text);
+}
+
+.tool.icon-only {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+#btn-pin {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+#btn-pin.active {
+  background: var(--hover-bg);
+  color: var(--hover-text);
+}
+
+#btn-drag {
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+#btn-drag:hover {
+  cursor: grab;
+}
+
+#btn-drag:active {
+  cursor: grabbing;
+  transform: none;
+}
+
+#btn-drag svg {
+  width: 16px;
+  height: 16px;
+}
+
+#panel {
+  width: 380px;
+  border-top: 1px solid var(--divider);
+  padding: 9px 13px 12px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#panel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+
+#panel-head .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+#panel-head .spacer {
+  flex: 1;
+}
+
+.mini {
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 8px;
+  background: var(--mini-bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.mini:hover {
+  background: var(--mini-hover);
+}
+
+.mini.ok {
+  background: var(--ok-bg);
+  color: var(--ok-text);
+}
+
+#panel-body {
+  max-height: 190px;
+  overflow-y: auto;
+  color: var(--text-strong);
+  font-size: 13.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-word;
+  user-select: text;
+}
+
+#panel-body.loading {
+  color: var(--muted);
+}
+
+#panel-body.error {
+  color: var(--err-text);
+}
+
+#panel-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+#panel-body::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 3px;
+}

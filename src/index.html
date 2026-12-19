@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>划词卡片</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="wrap">
+      <div id="card">
+        <div id="bar">
+          <div id="actions" role="toolbar" aria-label="划词动作"></div>
+          <button class="tool icon-only" id="btn-pin" type="button" title="固定卡片（点击外部不隐藏）" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6z" />
+              <path d="M12 14v7" />
+            </svg>
+          </button>
+          <button class="tool icon-only" id="btn-drag" type="button" title="按住拖动卡片" aria-label="拖动卡片">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">
+              <circle cx="9" cy="7" r="1.45" /><circle cx="15" cy="7" r="1.45" />
+              <circle cx="9" cy="12" r="1.45" /><circle cx="15" cy="12" r="1.45" />
+              <circle cx="9" cy="17" r="1.45" /><circle cx="15" cy="17" r="1.45" />
+            </svg>
+          </button>
+        </div>
+        <div id="panel" class="hidden">
+          <div id="panel-head">
+            <span class="dot"></span>
+            <span id="panel-title">翻译</span>
+            <span class="spacer"></span>
+            <button id="btn-copy-result" class="mini hidden" type="button">复制译文</button>
+            <button id="btn-retry" class="mini hidden" type="button">重试</button>
+          </div>
+          <div id="panel-body"></div>
+        </div>
+      </div>
+    </div>
+    <script src="main.js"></script>
+  </body>
+</html>
