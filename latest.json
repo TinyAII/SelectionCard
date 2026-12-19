@@ -1,15 +1,15 @@
 {
-  "version": "2.4.0",
-  "notes": "## 划词卡片 v2.4.0\n\n- 翻译不再固定 1800 字上限：总字数无限制；新增「设置 → 翻译 → 单次翻译字数上限」由用户自行设置，默认 `0` 表示不限制（整篇一次提交）。\n- 当用户设置大于 0 的字数时，按该字数在句末标点或换行处分段翻译并合并，每段都不超过设定值，总长度不设上限。\n- 输出 token 预算按输入长度动态调整（2048～32768），不再固定为 2048，减少长译文被截断。\n- BumpAPI 验签自动更新、流式逐字输出、卡片拖动、全局快捷键等既有功能保持不变。",
-  "published_at": "2026-12-19T17:48:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.4.0",
+  "version": "2.5.1",
+  "notes": "## 划词卡片 v2.5.1\n\n- 全新 UI：现代、极简、黑白灰线条风。\n- 划词卡片：纯白底 + 黑色细线描边，无彩色强调；线性图标与全黑白操作按钮，激活态黑底白字（深色模式反转为白底黑字）。\n- 设置中心：浅灰画布、白色描边卡片、黑白侧栏、极简排版和无彩色表单/按钮/标签/更新面板，与卡片风格统一。\n- 全新应用图标：黑色圆角方块 + 白色线条卡片，与界面线条风一致。\n- 翻译字数设置、BumpAPI 验签自动更新、流式逐字输出等全部功能保持不变。",
+  "published_at": "2026-12-19T18:55:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.5.1",
   "assets": [
     {
-      "name": "SelectionCard_2.4.0_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.4.0/SelectionCard_2.4.0_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.4.0/SelectionCard_2.4.0_x64-setup.exe",
-      "size": 2107753,
-      "sha256": "00fca666741fe1f6f9420637c8387d27cf1e3e4601f3c02fedaf3102e86ca7cf"
+      "name": "SelectionCard_2.5.1_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.5.1/SelectionCard_2.5.1_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.5.1/SelectionCard_2.5.1_x64-setup.exe",
+      "size": 2096527,
+      "sha256": "a302518318bf219520e1368dabd1952f69ee5d89281fb1595ee3c446c5007549"
     }
   ]
 }
