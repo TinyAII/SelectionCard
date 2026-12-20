@@ -1,4 +1,4 @@
-/* SelectionCard · v2.5 黑白灰线条风（仅使用黑、白、中性灰） */
+/* SelectionCard · 蓝色渐变主题（蓝底白纹，卡片内容保持白底深色文字） */
 * {
   box-sizing: border-box;
 }
@@ -7,18 +7,22 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --card-bg: #ffffff;
-  --line: #e4e4e4;
-  --line-strong: #111111;
-  --ink: #111111;
-  --ink-2: #444444;
-  --muted: #8a8a8a;
-  --hover-bg: #f2f2f2;
-  --hover-ink: #000000;
-  --solid-bg: #111111;
+  --line: #dbe7ff;
+  --line-strong: #93c5fd;
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #64748b;
+  --hover-bg: #eff6ff;
+  --hover-ink: #1d4ed8;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --grad: linear-gradient(180deg, #3b82f6, #1d4ed8);
+  --grad-hover: linear-gradient(180deg, #2563eb, #1e40af);
+  --solid-bg: var(--grad);
   --solid-ink: #ffffff;
-  --soft-bg: #f6f6f6;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --scrollbar: #cfcfcf;
+  --soft-bg: #eff6ff;
+  --shadow: 0 14px 34px rgba(37, 99, 235, 0.16), 0 1px 3px rgba(30, 64, 175, 0.10);
+  --scrollbar: #bfdbfe;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,17 +30,22 @@
     color-scheme: dark;
     --card-bg: #111111;
     --line: #2a2a2a;
-    --line-strong: #f0f0f0;
-    --ink: #f2f2f2;
-    --ink-2: #c9c9c9;
-    --muted: #8c8c8c;
-    --hover-bg: #1e1e1e;
-    --hover-ink: #ffffff;
-    --solid-bg: #f2f2f2;
-    --solid-ink: #111111;
-    --soft-bg: #191919;
-    --shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
-    --scrollbar: #3a3a3a;
+    --line: #1e293b;
+    --line-strong: #1d4ed8;
+    --ink: #eff6ff;
+    --ink-2: #cbd5e1;
+    --muted: #94a3b8;
+    --hover-bg: #172554;
+    --hover-ink: #bfdbfe;
+    --accent: #60a5fa;
+    --accent-hover: #93c5fd;
+    --grad: linear-gradient(180deg, #3b82f6, #1d4ed8);
+    --grad-hover: linear-gradient(180deg, #2563eb, #1e40af);
+    --solid-bg: var(--grad);
+    --solid-ink: #ffffff;
+    --soft-bg: #172554;
+    --shadow: 0 16px 38px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --scrollbar: #1e40af;
   }
 }
 
@@ -44,17 +53,22 @@
   color-scheme: dark;
   --card-bg: #111111;
   --line: #2a2a2a;
-  --line-strong: #f0f0f0;
-  --ink: #f2f2f2;
-  --ink-2: #c9c9c9;
-  --muted: #8c8c8c;
-  --hover-bg: #1e1e1e;
-  --hover-ink: #ffffff;
-  --solid-bg: #f2f2f2;
-  --solid-ink: #111111;
-  --soft-bg: #191919;
-  --shadow: 0 14px 36px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --scrollbar: #3a3a3a;
+  --line: #1e293b;
+  --line-strong: #1d4ed8;
+  --ink: #eff6ff;
+  --ink-2: #cbd5e1;
+  --muted: #94a3b8;
+  --hover-bg: #172554;
+  --hover-ink: #bfdbfe;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --grad: linear-gradient(180deg, #3b82f6, #1d4ed8);
+  --grad-hover: linear-gradient(180deg, #2563eb, #1e40af);
+  --solid-bg: var(--grad);
+  --solid-ink: #ffffff;
+  --soft-bg: #172554;
+  --shadow: 0 16px 38px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --scrollbar: #1e40af;
 }
 
 html,
@@ -90,8 +104,10 @@ body {
   display: flex;
   align-items: center;
   gap: 2px;
-  min-height: 46px;
-  padding: 6px 8px;
+  min-height: 48px;
+  padding: 7px 9px;
+  background: var(--grad);
+  color: #ffffff;
 }
 
 #actions {
@@ -106,10 +122,10 @@ body {
   gap: 6px;
   height: 32px;
   padding: 0 10px;
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 6px;
-  background: transparent;
-  color: var(--ink-2);
+  background: rgba(255, 255, 255, 0.10);
+  color: #ffffff;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
@@ -127,9 +143,9 @@ body {
 }
 
 .tool:hover {
-  background: var(--hover-bg);
-  color: var(--hover-ink);
-  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 .tool:active {
@@ -138,20 +154,21 @@ body {
 
 .tool:focus-visible,
 .mini:focus-visible {
-  outline: 1px solid var(--line-strong);
+  outline: 1px solid var(--accent);
   outline-offset: 1px;
 }
 
 .tool.ok {
-  background: var(--solid-bg);
-  color: var(--solid-ink);
-  border-color: var(--solid-bg);
+  background: #ffffff;
+  color: var(--accent-hover);
+  border-color: #ffffff;
+  box-shadow: 0 2px 6px rgba(30, 64, 175, 0.20);
 }
 
 .tool.err {
-  background: transparent;
-  color: var(--ink);
-  border-color: var(--solid-bg);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border-color: #ffffff;
   border-style: dashed;
 }
 
@@ -163,28 +180,28 @@ body {
 
 #btn-pin {
   margin-left: auto;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 #btn-pin.active {
-  background: var(--solid-bg);
-  color: var(--solid-ink);
-  border-color: var(--solid-bg);
+  background: #ffffff;
+  color: var(--accent-hover);
+  border-color: #ffffff;
 }
 
 #btn-drag {
   width: 34px;
-  color: var(--muted);
+  color: #ffffff;
   cursor: grab;
   touch-action: none;
-  border-left: 1px solid var(--line);
-  border-radius: 0 6px 6px 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
   margin-left: 2px;
 }
 
 #btn-drag:hover {
   cursor: grab;
-  border-left-color: var(--line);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 
 #btn-drag:active {
@@ -224,8 +241,8 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  border: 1.25px solid var(--ink-2);
-  background: transparent;
+  border: 1.25px solid transparent;
+  background: var(--grad);
   flex: none;
 }
 
@@ -234,11 +251,11 @@ body {
 }
 
 .mini {
-  border: 1px solid var(--line);
+  border: 1px solid #bfdbfe;
   border-radius: 999px;
   padding: 3px 10px;
-  background: transparent;
-  color: var(--ink-2);
+  background: #ffffff;
+  color: var(--accent-hover);
   font-family: inherit;
   font-size: 11px;
   line-height: 1.45;
@@ -250,13 +267,13 @@ body {
 .mini:hover {
   background: var(--solid-bg);
   color: var(--solid-ink);
-  border-color: var(--solid-bg);
+  border-color: transparent;
 }
 
 .mini.ok {
   background: var(--solid-bg);
   color: var(--solid-ink);
-  border-color: var(--solid-bg);
+  border-color: transparent;
 }
 
 #panel-body {
@@ -281,7 +298,7 @@ body {
   color: var(--ink);
   background: var(--soft-bg);
   border: 1px solid var(--line);
-  border-left: 2px solid var(--solid-bg);
+  border-left: 2px solid var(--accent);
   border-radius: 4px;
   padding: 8px 10px;
   margin-top: 4px;
