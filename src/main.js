@@ -254,15 +254,20 @@ async function onCopy() {
   resetCopy();
   const btn = actionButton("copy");
   if (!btn) return;
+  const myVersion = version;
+  const text = currentText;
   try {
-    await invoke("copy_text", { text: currentText });
+    await invoke("copy_text", { text });
+    if (myVersion !== version) return;
     btn.classList.add("ok");
     btn.querySelector(".label").textContent = "已复制";
+    // 复制成功后立即收起弹窗，不需要用户再点一下外部关闭
+    await invoke("hide_card");
   } catch (e) {
     btn.classList.add("err");
     btn.querySelector(".label").textContent = "复制失败";
+    copyTimer = setTimeout(resetCopy, 1400);
   }
-  copyTimer = setTimeout(resetCopy, 1400);
 }
 
 async function doTranslate() {
@@ -380,17 +385,19 @@ btnRetry.addEventListener("click", () => {
 
 btnCopyResult.addEventListener("click", async () => {
   if (!currentTranslation) return;
+  const myVersion = version;
   try {
     await invoke("copy_text", { text: currentTranslation });
-    btnCopyResult.classList.add("ok");
-    btnCopyResult.textContent = "已复制";
-    if (copyResultTimer) clearTimeout(copyResultTimer);
-    copyResultTimer = setTimeout(() => {
-      btnCopyResult.classList.remove("ok");
-      btnCopyResult.textContent = "复制译文";
-    }, 1400);
+    if (myVersion !== version) return;
+    // 点击「复制译文」后同样直接收起卡片
+    await invoke("hide_card");
   } catch (e) {
     btnCopyResult.textContent = "复制失败";
+    if (copyResultTimer) clearTimeout(copyResultTimer);
+    copyResultTimer = setTimeout(() => {
+      btnCopyResult.textContent = "复制译文";
+      copyResultTimer = null;
+    }, 1400);
   }
 });
 

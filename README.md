@@ -1,4 +1,4 @@
-# 划词卡片（SelectionCard）v2.7.0
+# 划词卡片（SelectionCard）v2.7.1
 
 > 在任意 Windows 应用里**拖选文字或双击选词**，鼠标旁弹出一个不抢焦点的小卡片：复制、流式逐字翻译、搜索、朗读。
 
@@ -9,6 +9,13 @@
 - GitHub：<https://github.com/TinyAII/SelectionCard>
 - Gitee：<https://gitee.com/ctsq/SelectionCard>
 - 问题反馈：<https://github.com/TinyAII/SelectionCard/issues>
+
+## v2.7.1 更新：复制后自动关闭弹窗
+
+- 点击卡片工具栏「复制」复制成功后，卡片立即自动收起隐藏，不再需要再点一下外部关闭。
+- 点击翻译面板中的「复制译文」成功后同样立即收起卡片。
+- 复制前校验当前文本版本，若复制期间出现了新取词则不会误关新卡片；复制失败时保留卡片并显示「复制失败」。
+- 收起后下次取词仍从折叠状态弹出；其他功能与 v2.7.0 一致（蓝色渐变主题、短词翻译修复、托盘左键打开设置、BumpAPI 自动更新）。
 
 ## v2.7.0 更新：全局蓝色渐变主题
 
@@ -100,22 +107,22 @@
 
 | 产物 | 大小 | SHA-256 |
 | --- | ---: | --- |
-| `SelectionCard_2.7.0_x64-setup.exe`（NSIS，推荐） | 2,112,713 字节 | `73CBFCD8D99F5C4CDEC41502C094D8619D23EA60BF85F0B6307574439FD33093` |
-| `SelectionCard_2.7.0_x64_zh-CN.msi`（WiX MSI） | 3,190,784 字节 | `2B1A43430337202545D8941FFE748FB53B8F051D5AAE8A0751251B6EE1A3970B` |
-| `SelectionCard.exe`（绿色便携版） | 6,117,376 字节 | `B6CD15CB2F78EB3CF49F2673F9834D6738C94DB4D38BDA4DB1586B4281C550DE` |
+| `SelectionCard_2.7.1_x64-setup.exe`（NSIS，推荐） | 2,112,723 字节 | `EF96426F50614DB0D1DAE8FCC4A31AF601481D512D41067B0EBB1A9128A3ADE4` |
+| `SelectionCard_2.7.1_x64_zh-CN.msi`（WiX MSI） | 3,190,784 字节 | `B6091BDDA746D59CCD33259B983EA9D9E605AF8DD42AA9FA4B99B949BAFAB558` |
+| `SelectionCard.exe`（绿色便携版） | 6,117,376 字节 | `397D6421F1E27B03FEFD0268BE4082A03A588156BF9F2ADE8CB4E4085F783521` |
 
 - **NSIS**：默认按当前用户安装到 `%LOCALAPPDATA%\SelectionCard`，无需管理员权限；创建桌面与开始菜单快捷方式，注册卸载项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SelectionCard`。支持 `/S` 静默安装；卸载默认保留 `%APPDATA%\SelectionCard` 用户数据。缺少 WebView2 Runtime 时联网静默安装微软 Bootstrapper。
 - **MSI**：简体中文界面，按机器安装（`ALLUSERS=1`，需要管理员权限）；UpgradeCode `{DC96CD9C-FDC6-5D3A-B7F6-3FFFA66F5619}`（跨版本保持不变）。
 - **便携版**：单文件 exe，依赖 WebView2 Runtime；用户数据仍在 `%APPDATA%\SelectionCard`。
-- 三种分发同为 v2.7.0，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
-- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.7.0）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
+- 三种分发同为 v2.7.1，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
+- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.7.1）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
 - **源码构建**：Windows + Rust MSVC + Tauri CLI 2.x；`cd src-tauri` → `cargo tauri build --bundles nsis,msi --ci`。
 
 ## 使用
 
 1. 启动后常驻托盘（经典蓝色图标 + 白色文本线条，无主窗口）；再次双击快捷方式会打开/前置设置窗口。
 2. 任意应用中拖选或双击选词弹出卡片；全局快捷键 `Ctrl+Alt+F9` 翻译当前选区、`Ctrl+Alt+F10` 朗读、`Ctrl+Alt+F11` 打开设置。
-3. 卡片动作：复制、翻译（流式逐字显示，可复制译文/重试）、搜索、朗读；图钉固定；按住六点手柄拖动；`Esc` 关闭（即使固定）。
+3. 卡片动作：复制（成功后自动收起卡片）、翻译（流式逐字显示，可复制译文/重试；复制译文后也自动收起）、搜索、朗读；图钉固定；按住六点手柄拖动；`Esc` 关闭（即使固定）。
 4. 新取词会取消固定、清空手动位置并收起旧译文；长文按段流式追加。
 5. 托盘图标：左键单击/双击打开或前置设置窗口；右键菜单：设置…、检查更新…、暂停/恢复划词、以管理员身份重启、退出。
 6. 设置中心：常规（触发/UIA/主题/快捷键/搜索引擎/开机自启/黑名单）、动作（启用/隐藏/排序）、翻译（Key/接口/模型/目标语言/超时/术语表/缓存）、记录（收藏/复制/删除）、关于（数据目录/管理员重启/自动更新）。
@@ -153,7 +160,7 @@ GET https://bump.tinyaii.cn/api/v1/check
 
 ```text
 LICENSE                      MIT
-latest.json                  旧版客户端兼容清单（同步到 v2.7.0）
+latest.json                  旧版客户端兼容清单（同步到 v2.7.1）
 src/
   index.html / style.css / main.js      卡片前端（动作条、拖动、流式打字机、固定/复制/朗读）
   settings.html / settings.css / settings.js  设置中心（关于页含 BumpAPI 更新面板）
@@ -176,8 +183,9 @@ scripts/dev/        开发自测脚本
 - **流式翻译**：`stream:true` SSE 解析 `choices[0].delta.content`，前端 14ms 打字机队列逐字显示；最终以完整返回值对齐。
 - **拖动/快捷键/既有能力**：沿用 v2.2.0 实现（拖动保存 `manual_pos`；快捷键在钩子线程消息循环中 `RegisterHotKey` 并可在保存后重注册）。
 
-## 已验证（v2.7.0 实测）
+## 已验证（v2.7.1 实测）
 
+- **复制后自动关闭（v2.7.1）**：测试版通过 CDP 真实点击工具栏「复制」与面板「复制译文」两条路径：均调用 `copy_text` 成功后执行 `hide_card`；日志先出现面板展开尺寸再回到折叠尺寸 `398x78`，`card-hidden` 将面板重新收起、按钮文案复位。真实剪贴板测试后已恢复原内容；复制失败路径保留卡片并显示「复制失败」。
 - **蓝色渐变主题（v2.7.0）**：v2.7.0 测试版 CDP computed style 实测：卡片 `#bar` 背景 `linear-gradient(rgb(59,130,246), rgb(29,78,216))`、内容白色 `rgb(255,255,255)`；激活工具体为白底蓝字 `rgb(29,78,216)`；深色卡片面板保持 `rgb(17,17,17)` 深色底 + 浅色文字。设置页激活页签、`.logo`、主按钮背景均为同一蓝色渐变、文字白色；`.action-icon` 与排序按钮为同一渐变 + 白图标；页面背景 `rgb(243,247,255)`。九张 UI 截图已用 v2.7.0 主题重新生成。
 - **图标恢复（v2.6.2）**：`src-tauri/icons/` 五个资源恢复为 v2.5.1 之前的蓝底白纹原版；v2.6.2 安装版设置页实测 `.logo` 为 38×38、`linear-gradient(rgb(59,130,246), rgb(29,78,216))`、文字 `rgb(255,255,255)` 的白色「划」，版本号 v2.6.2；六张设置页截图已用蓝 Logo 重新生成。
 - **托盘事件（v2.6.1）**：`setup_tray` 补上 `.on_tray_icon_event`：左键 `MouseButtonState::Up` 和左键双击调用 `open_settings_window`，右键菜单回调不变；`cargo check`、`cargo build --release` 通过，v2.6.1 测试版与安装版均正常启动并注册托盘/全局钩子。
@@ -187,9 +195,9 @@ scripts/dev/        开发自测脚本
 - **设置页回归**：常规、动作、翻译、翻译高级、记录、关于六个页签均以 v2.5.1 新样式实机渲染并截图；保存、热键重载、翻译记录写入、关于页 BumpAPI 检查均正常；4 个动作行与 3 个颜色变量正常，无样式错位。
 - **应用图标**：v2.5.1 曾改为黑白线条版；v2.6.2 已恢复原版蓝色图标并重新打入 NSIS/MSI/便携版。
 - **翻译字数（真实 API）**：默认 `translate_chunk_chars=0`，提交 2,376 字符英文文本，日志 `chunks=1`、`max_tokens=5774`、`finish_reason=Some("stop")`；设置为 `600` 后 1,360 字符文本分为 3 段（594+594+169，每段 ≤ 600）并合并成功；`cargo test --lib` 3 项分段单元测试通过。
-- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.7.0`，`sha256=73cbfcd8…3093`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.6.2 返回 `has_update=true, latest_version=2.7.0`；查询 2.7.0 返回 `has_update=false`。
-- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.6.2 启动自动检查真实 BumpAPI，`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,112,713 字节并校验 SHA-256 = `73cbfcd8d99f5c4cdec41502c094d8619d23ea60bf85f0b6307574439fd33093`；调用安装助手后旧进程退出，静默安装并重启为 v2.7.0，安装目录版本号验证通过。
-- **安装包**：NSIS 2,112,713 字节、MSI 3,190,784 字节、便携版 6,117,376 字节；`ProductVersion=2.7.0`；`msiexec /a` 解出 `selection-card.exe` 6,117,376 字节版本 2.7.0。
+- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.7.1`，`sha256=ef96426f…ade4`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.7.0 返回 `has_update=true, latest_version=2.7.1`；查询 2.7.1 返回 `has_update=false`。
+- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.7.0 启动自动检查真实 BumpAPI，日志验签通过并发现 `latest=2.7.1`；`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,112,723 字节并校验 SHA-256 = `ef96426f50614db0d1dae8fcc4a31af601481d512d41067b0ebb1a9128a3ade4`；调用安装助手后旧进程退出，静默安装并重启为 v2.7.1，安装目录版本号验证通过。
+- **安装包**：NSIS 2,112,723 字节、MSI 3,190,784 字节、便携版 6,117,376 字节；`ProductVersion=2.7.1`；`msiexec /a` 解出 `selection-card.exe` 6,117,376 字节版本 2.7.1。
 - **下载源可达性**：本机实测 GitHub Release 资产下载连接被重置，Gitee Release 镜像可直连下载；因此 BumpAPI 版本记录的 `download_url` 指向 Gitee 镜像（GitHub Release 仍同步上传）。客户端验签针对 BumpAPI 返回的 Gitee URL，随后仍校验同一 SHA-256。
 - **回归**：v2.4.0 的字数配置、v2.3.1 的 BumpAPI 验签/无更新隐藏按钮/移除接口地址，以及 v2.2 的流式逐字、拖动、快捷键保持沿用。
 

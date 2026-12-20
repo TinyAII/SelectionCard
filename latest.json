@@ -1,15 +1,15 @@
 {
-  "version": "2.7.0",
-  "notes": "## 划词卡片 v2.7.0\n\n- 全局蓝色渐变主题：应用/托盘图标、设置中心 Logo、卡片工具栏、选中的页签、主按钮、动作图标、排序按钮、收藏/译文标签统一为 `#3b82f6 → #1d4ed8` 蓝色渐变背景 + 白色内容。\n- 划词卡片：顶部工具栏整体采用蓝色渐变，复制/翻译/搜索/朗读/固定/拖动全部为白色线性图标与文字；激活项反转为白色胶囊 + 蓝色文字；翻译面板保持白底蓝边，深色模式为深色面板 + 蓝色渐变工具栏。\n- 设置中心：浅蓝白画布、白色卡片配浅蓝描边；侧栏激活页签为蓝色渐变白字；动作列表每个图标为蓝底白纹小方块；保存并应用等主按钮、复选框、输入框聚焦环、收藏按钮和译文标签统一蓝色渐变主题。\n- 其他功能与 v2.6.2 一致：托盘左键打开设置、短词翻译修复、BumpAPI 验签自动更新。",
-  "published_at": "2026-12-20T19:05:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.7.0",
+  "version": "2.7.1",
+  "notes": "## 划词卡片 v2.7.1\n\n- 点击卡片工具栏「复制」成功后立即收起弹窗，不再需要再点一下外部关闭；若复制失败会保留卡片并提示「复制失败」。\n- 点击翻译面板里的「复制译文」成功后同样立即收起卡片，无需额外点击。\n- 复制前会校验当前文本版本，避免复制过程中出现新取词时误关新卡片；收起后下次弹出仍从折叠状态开始。\n- 其他功能与 v2.7.0 一致：全局蓝色渐变主题、短词翻译修复、托盘左键打开设置、BumpAPI 验签自动更新。",
+  "published_at": "2026-12-20T19:26:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.7.1",
   "assets": [
     {
-      "name": "SelectionCard_2.7.0_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.7.0/SelectionCard_2.7.0_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.7.0/SelectionCard_2.7.0_x64-setup.exe",
-      "size": 2112713,
-      "sha256": "73cbfcd8d99f5c4cdec41502c094d8619d23ea60bf85f0b6307574439fd33093"
+      "name": "SelectionCard_2.7.1_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.7.1/SelectionCard_2.7.1_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.7.1/SelectionCard_2.7.1_x64-setup.exe",
+      "size": 2112723,
+      "sha256": "ef96426f50614db0d1dae8fcc4a31af601481d512d41067b0ebb1a9128a3ade4"
     }
   ]
 }
