@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>划词卡片 · 设置</title>
-    <link id="settings-theme-css" rel="stylesheet" href="settings-mono.css" />
+    <link id="settings-theme-css" rel="stylesheet" href="settings-modern.css" />
     <link rel="stylesheet" href="provider-ui.css" />
   </head>
   <body>
@@ -14,21 +14,53 @@
           <div class="logo">划</div>
           <div>
             <div class="brand-name">划词卡片</div>
-            <div class="brand-sub" id="brand-version">v2.0.0</div>
+            <div class="brand-sub">偏好设置 <span class="ver" id="brand-version">v2.0.0</span></div>
           </div>
         </div>
         <nav id="tabs">
-          <button class="tab active" type="button" data-tab="general">常规</button>
-          <button class="tab" type="button" data-tab="actions">动作</button>
-          <button class="tab" type="button" data-tab="hotkeys">快捷键</button>
-          <button class="tab" type="button" data-tab="translate">翻译</button>
-          <button class="tab" type="button" data-tab="history">记录</button>
-          <button class="tab" type="button" data-tab="about">关于</button>
+          <button class="tab active" type="button" data-tab="general">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6h.08a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+            <span>通用</span>
+          </button>
+          <button class="tab" type="button" data-tab="actions">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+            <span>动作</span>
+          </button>
+          <button class="tab" type="button" data-tab="hotkeys">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+            <span>快捷键</span>
+          </button>
+          <button class="tab" type="button" data-tab="translate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            <span>翻译</span>
+          </button>
+          <button class="tab" type="button" data-tab="history">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>
+            <span>记录</span>
+          </button>
+          <button class="tab" type="button" data-tab="about">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>
+            <span>关于</span>
+          </button>
         </nav>
-        <div class="side-tip">修改后点击右下角<br />「保存并应用」生效</div>
+        <div class="sidebar-foot">
+          <div class="side-tip">翻译热键</div>
+          <div class="side-key">
+            <span id="side-hotkey-chips" class="side-hotkey-chips"></span>
+            <span>随时翻译选中文字</span>
+          </div>
+          <div class="side-note">左键单击托盘图标打开设置<br />修改后点击「保存并应用」生效</div>
+        </div>
       </aside>
 
       <main class="main">
+        <header class="topbar">
+          <div>
+            <h1 id="page-title">通用</h1>
+            <p id="page-subtitle">触发方式、外观、搜索与启动行为</p>
+          </div>
+          <div id="save-status" class="save-status"><span class="dot"></span><span id="save-status-text">已保存</span></div>
+        </header>
         <div class="content" id="content">
           <!-- 常规 -->
           <section class="pane active" id="pane-general">
@@ -73,7 +105,7 @@
                   <option value="blue">蓝色渐变</option>
                 </select>
               </label>
-              <div class="hint" style="margin-bottom: 14px;">经典黑白为原版极简黑白灰线条配色；蓝色渐变为蓝底白纹工具栏与按钮。配色同时应用于设置中心的图标、页签与主按钮（下方主题控制浅色/深色）。</div>
+              <div class="hint" style="margin-bottom: 14px;">仅作用于悬浮卡片：经典黑白为原版极简黑白灰线条配色；蓝色渐变为蓝底白纹工具栏与按钮。设置中心统一使用新版蓝色卡片界面；下方主题控制卡片的浅色/深色。</div>
               <label class="field inline">
                 <span>卡片主题</span>
                 <select id="theme">
@@ -136,8 +168,8 @@
                     <div class="row-desc">在任意应用中按下该组合键，直接翻译当前选中的文字。</div>
                   </div>
                   <div class="hotkey-controls">
-                    <input type="text" id="hotkey_translate" placeholder="未设置" spellcheck="false" readonly />
-                    <button type="button" class="btn small hotkey-record" data-record-hotkey="hotkey_translate">设置快捷键</button>
+                    <input type="text" id="hotkey_translate" class="hotkey-native" placeholder="未设置" spellcheck="false" readonly />
+                    <button type="button" class="key-recorder hotkey-record" data-record-hotkey="hotkey_translate" title="点击录制快捷键"></button>
                     <button type="button" class="btn ghost small" data-clear-hotkey="hotkey_translate">清除</button>
                   </div>
                 </div>
@@ -147,8 +179,8 @@
                     <div class="row-desc">在任意应用中按下该组合键，朗读当前选中的文字；再次按下会打断上一段。</div>
                   </div>
                   <div class="hotkey-controls">
-                    <input type="text" id="hotkey_speak" placeholder="未设置" spellcheck="false" readonly />
-                    <button type="button" class="btn small hotkey-record" data-record-hotkey="hotkey_speak">设置快捷键</button>
+                    <input type="text" id="hotkey_speak" class="hotkey-native" placeholder="未设置" spellcheck="false" readonly />
+                    <button type="button" class="key-recorder hotkey-record" data-record-hotkey="hotkey_speak" title="点击录制快捷键"></button>
                     <button type="button" class="btn ghost small" data-clear-hotkey="hotkey_speak">清除</button>
                   </div>
                 </div>
@@ -158,8 +190,8 @@
                     <div class="row-desc">在任意应用中按下该组合键，打开或前置设置中心窗口。</div>
                   </div>
                   <div class="hotkey-controls">
-                    <input type="text" id="hotkey_settings" placeholder="未设置" spellcheck="false" readonly />
-                    <button type="button" class="btn small hotkey-record" data-record-hotkey="hotkey_settings">设置快捷键</button>
+                    <input type="text" id="hotkey_settings" class="hotkey-native" placeholder="未设置" spellcheck="false" readonly />
+                    <button type="button" class="key-recorder hotkey-record" data-record-hotkey="hotkey_settings" title="点击录制快捷键"></button>
                     <button type="button" class="btn ghost small" data-clear-hotkey="hotkey_settings">清除</button>
                   </div>
                 </div>
@@ -167,10 +199,16 @@
               <div class="hotkey-feedback hidden" id="hotkey-feedback"></div>
             </div>
 
-            <div class="group">
-              <div class="group-title">录制说明</div>
-              <div class="hint">点击「设置快捷键」或快捷键输入框开始录制，然后同时按下至少一个修饰键（<code>Ctrl</code> / <code>Alt</code> / <code>Shift</code> / <code>Win</code>）和一个主键（<code>A-Z</code>、<code>0-9</code>、<code>F1-F24</code>、<code>Space</code>、<code>Tab</code>、<code>Enter</code>、方向键等）；按 <code>Esc</code> 可取消录制。保存后立即重新注册，如组合键被其他软件占用会在调试日志中记录失败。</div>
-              <div class="about-actions" style="margin-top: 12px; margin-bottom: 0;">
+            <div class="note hotkey-tip">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>
+              <div>点击任意快捷键按钮即可开始录制：按 <code>Esc</code> 取消；若组合键已被其他操作占用会提示冲突。保存后立即生效，如被其他软件占用会在调试日志中记录失败。</div>
+            </div>
+
+            <div class="group hotkey-help">
+              <div class="group-title">快捷键说明</div>
+              <div class="hint">支持全局快捷键格式：修饰键 <code>Ctrl</code> / <code>Alt</code> / <code>Shift</code> / <code>Win</code> + 主键（<code>A-Z</code>、<code>0-9</code>、<code>F1-F24</code>、<code>Space</code>、<code>Tab</code>、<code>Enter</code>、<code>Esc</code>、方向键等），至少包含一个修饰键；点击「清除」可禁用对应快捷键。</div>
+              <div class="hotkey-help-actions">
+                <span class="hint">默认值：Ctrl+Alt+F9 / Ctrl+Alt+F10 / Ctrl+Alt+F11</span>
                 <button type="button" class="btn ghost small" id="btn-reset-hotkeys">恢复默认快捷键</button>
               </div>
             </div>
@@ -336,8 +374,10 @@
         </div>
 
         <footer class="footer">
-          <div id="save-status" class="save-status"></div>
-          <button type="button" class="btn primary" id="btn-save">保存并应用</button>
+          <div class="foot-hint">所有设置保存在本机，密钥经 Windows DPAPI 加密；点击右侧按钮保存并生效。</div>
+          <div class="footer-right">
+            <button type="button" class="btn primary" id="btn-save">保存并应用</button>
+          </div>
         </footer>
       </main>
     </div>

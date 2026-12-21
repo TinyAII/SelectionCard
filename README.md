@@ -1,4 +1,4 @@
-# 划词卡片（SelectionCard）v2.10.0
+# 划词卡片（SelectionCard）v2.11.0
 
 > 在任意 Windows 应用里**拖选文字或双击选词**，鼠标旁弹出一个不抢焦点的小卡片：复制、流式逐字翻译、搜索、朗读。
 
@@ -9,6 +9,15 @@
 - GitHub：<https://github.com/TinyAII/SelectionCard>
 - Gitee：<https://gitee.com/ctsq/SelectionCard>
 - 问题反馈：<https://github.com/TinyAII/SelectionCard/issues>
+
+## v2.11.0 更新：全新卡片式蓝色设置界面
+
+- 设置中心整体换新：采用更清爽的卡片式蓝色设计——白色侧栏配图标导航、浅蓝激活项、浅灰蓝画布、圆角白色卡片、柔和阴影与蓝色渐变主按钮。
+- 固定顶栏显示当前页面标题、副标题与右上角保存状态胶囊（绿色「已保存」/ 琥珀色「有未保存的修改」/「正在保存…」/ 红色「保存失败」）。
+- 快捷键页改用独立键帽显示（`Ctrl` + `Alt` + `F9`），点击键帽即可录制，录制中按钮高亮并实时显示已按修饰键；支持冲突提示、清除与恢复默认；左侧栏底部实时显示当前翻译热键。
+- 通用、动作、翻译、记录、关于全部页面统一为新版样式：蓝色滑动开关、圆角下拉框/输入框、蓝色信息提示卡、渐变动作图标、白色翻译记录与更新卡片；翻译平台选择器同步为浅蓝选中态。
+- 设置中心统一使用新版蓝色界面；「卡片配色」设置现在仅作用于悬浮卡片（经典黑白 / 蓝色渐变）。旧版 `settings.css` / `settings-mono.css` 已由 `settings-modern.css` 与 `provider-ui.css` 替代。
+- 功能保持不变：默认仍使用原先免费的硅基流动混元翻译，11 个内置翻译平台独立配置，旧版密钥自动迁移；复制后自动收起卡片、BumpAPI 验签自动更新保持不变。
 
 ## v2.10.0 更新：独立「快捷键」设置页，一键录制组合键
 
@@ -113,7 +122,7 @@
 
 ## 截图
 
-> 以下截图为 v2.10.0 默认「经典黑白」配色（蓝色 Logo 图标保留）；可在「设置 → 常规 → 外观 → 卡片配色」切换为「蓝色渐变」。快捷键页截图展示了新增的录制按钮与独立设置页；翻译页截图展示了平台选择器与 MyMemory 免 Key 页面。
+> 以下截图为 v2.11.0；设置中心统一使用新版卡片式蓝色界面，「设置 → 常规 → 外观 → 卡片配色」仅切换悬浮卡片样式（经典黑白 / 蓝色渐变）。设置页截图均以 v2.11.0 新版界面重新生成，记录页为演示数据，翻译页演示 Key 为测试占位。
 
 | 划选后弹出 | 点击「翻译」 | 深色主题 |
 | --- | --- | --- |
@@ -139,15 +148,15 @@
 
 | 产物 | 大小 | SHA-256 |
 | --- | ---: | --- |
-| `SelectionCard_2.10.0_x64-setup.exe`（NSIS，推荐） | 2,154,447 字节 | `8E496AD924A82BBFBF45CB08D203B60DF8F727861FFD163586B16C6A663D5C65` |
-| `SelectionCard_2.10.0_x64_zh-CN.msi`（WiX MSI） | 3,248,128 字节 | `D6A5B564BE8BF52DF378D62C9129D0C7E7205D9C0FFE9E3F02B8F3361CFBFCF2` |
-| `SelectionCard.exe`（绿色便携版） | 6,238,720 字节 | `2C7C0979A506CFA1CA8CA7C8D779A4F7FF065B433D6DE81EEBBEFEF273215C6C` |
+| `SelectionCard_2.11.0_x64-setup.exe`（NSIS，推荐） | 2,155,822 字节 | `B5C35FE35D10D622E05BB51CAAD578D36E8BDD2FEBC49748983ED1B84B518F12` |
+| `SelectionCard_2.11.0_x64_zh-CN.msi`（WiX MSI） | 3,244,032 字节 | `3B83BAA1A6BFA3539D4971256F8F05C7CB272AEE66AEF41E90C0F4DB2CD9BA73` |
+| `SelectionCard.exe`（绿色便携版） | 6,238,720 字节 | `C4345168FD06D0FB8D0D67CAFFEE446547EBE82B340F23C6BCA0DCCA3F64C5B8` |
 
 - **NSIS**：默认按当前用户安装到 `%LOCALAPPDATA%\SelectionCard`，无需管理员权限；创建桌面与开始菜单快捷方式，注册卸载项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SelectionCard`。支持 `/S` 静默安装；卸载默认保留 `%APPDATA%\SelectionCard` 用户数据。缺少 WebView2 Runtime 时联网静默安装微软 Bootstrapper。
 - **MSI**：简体中文界面，按机器安装（`ALLUSERS=1`，需要管理员权限）；UpgradeCode `{DC96CD9C-FDC6-5D3A-B7F6-3FFFA66F5619}`（跨版本保持不变）。
 - **便携版**：单文件 exe，依赖 WebView2 Runtime；用户数据仍在 `%APPDATA%\SelectionCard`。
-- 三种分发同为 v2.10.0，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
-- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.10.0）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
+- 三种分发同为 v2.11.0，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
+- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.11.0）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
 - **源码构建**：Windows + Rust MSVC + Tauri CLI 2.x；`cd src-tauri` → `cargo tauri build --bundles nsis,msi --ci`。
 
 ## 使用
@@ -157,7 +166,7 @@
 3. 卡片动作：复制（成功后自动收起卡片）、翻译（流式逐字显示，可复制译文/重试；复制译文后也自动收起）、搜索、朗读；图钉固定；按住六点手柄拖动；`Esc` 关闭（即使固定）。
 4. 新取词会取消固定、清空手动位置并收起旧译文；长文按段流式追加。
 5. 托盘图标：左键单击/双击打开或前置设置窗口；右键菜单：设置…、检查更新…、暂停/恢复划词、以管理员身份重启、退出。
-6. 设置中心：常规（触发/UIA/**卡片配色（经典黑白/蓝色渐变）**/深浅主题/搜索引擎/开机自启/黑名单）、动作（启用/隐藏/排序）、**快捷键（独立标签页：翻译/朗读/打开设置三个全局快捷键，支持「设置快捷键」一键录制、「清除」、恢复默认）**、翻译（**11 个内置平台选择器与独立配置页**：硅基流动默认、MyMemory、谷歌翻译、DeepL、百度翻译、有道翻译、微软翻译、DeepSeek、Kimi、OpenAI、自定义；各平台密钥/接口/模型/AppID 或 Region、目标语言、超时、术语表、缓存）、记录（收藏/复制/删除）、关于（数据目录/管理员重启/自动更新）。
+6. 设置中心（**v2.11.0 卡片式蓝色界面**：白色侧栏 + 图标导航 + 浅蓝激活项、固定标题/保存状态顶栏、圆角白卡片、蓝色滑动开关、键帽式快捷键录制按钮、蓝色渐变主按钮）：常规（触发/UIA/卡片配色（仅作用于悬浮卡片：经典黑白/蓝色渐变）/深浅主题/搜索引擎/开机自启/黑名单）、动作（启用/隐藏/排序）、快捷键（翻译/朗读/打开设置三个全局快捷键，点击键帽录制、清除、恢复默认，侧栏实时显示翻译热键）、翻译（11 个内置平台选择器与独立配置页：硅基流动默认、MyMemory、谷歌翻译、DeepL、百度翻译、有道翻译、微软翻译、DeepSeek、Kimi、OpenAI、自定义；各平台密钥/接口/模型/AppID 或 Region、目标语言、超时、术语表、缓存）、记录（收藏/复制/删除）、关于（数据目录/管理员重启/自动更新）。
 
 ## 数据目录与隐私
 
@@ -192,12 +201,13 @@ GET https://bump.tinyaii.cn/api/v1/check
 
 ```text
 LICENSE                      GPL-3.0（GNU General Public License v3.0）
-latest.json                  旧版客户端兼容清单（同步到 v2.8.0）
+latest.json                  旧版客户端兼容清单（同步到 v2.11.0）
 src/
     index.html / main.js                 卡片前端（动作条、拖动、流式打字机、固定/复制/朗读/配色切换）
     style-mono.css / style.css           卡片配色样式：经典黑白（默认）/ 蓝色渐变
-    settings.html / settings.js          设置中心（外观配色、动作、翻译、记录、关于/更新面板）
-    settings-mono.css / settings.css     设置中心配色样式：经典黑白（默认）/ 蓝色渐变
+    settings.html / settings.js          设置中心（卡片式蓝色界面、快捷键键帽录制、多平台翻译、记录、关于/更新面板）
+    settings-modern.css                  设置中心新版卡片式蓝色样式（v2.11.0 起统一使用）
+    provider-ui.css                      翻译平台选择器与快捷键录制组件样式
 src-tauri/
   Cargo.toml / Cargo.lock / tauri.conf.json / capabilities/default.json
   src/lib.rs        窗口/托盘/命令/单实例/二次启动激活/取词线程/拖动/自动更新入口
@@ -217,8 +227,10 @@ scripts/dev/        开发自测脚本
 - **流式翻译**：`stream:true` SSE 解析 `choices[0].delta.content`，前端 14ms 打字机队列逐字显示；最终以完整返回值对齐。
 - **拖动/快捷键/既有能力**：沿用 v2.2.0 实现（拖动保存 `manual_pos`；快捷键在钩子线程消息循环中 `RegisterHotKey` 并可在保存后重注册）。
 
-## 已验证（v2.10.0 实测）
+## 已验证（v2.11.0 实测）
 
+- **新版卡片式蓝色设置 UI（v2.11.0）**：v2.11.0 测试版与升级后的安装版 CDP 实测设置页加载 `settings-modern.css`，`body` 背景 `rgb(244,246,250)`、侧栏 `rgb(255,255,255)`、激活页签背景 `rgb(232,242,255)` / 文字 `rgb(22,119,255)`、卡片背景 `rgb(255,255,255)` / 圆角 `14px`、主按钮背景 `linear-gradient(rgb(54,151,255), rgb(22,119,255))`；固定顶栏标题随六个页签切换为「通用 / 动作 / 快捷键 / 翻译 / 记录 / 关于」并显示副标题，右上角状态胶囊在初始/保存后为绿色「已保存 / 已保存并应用」、修改后为琥珀色「有未保存的修改」。六个页签逐页截图复查无横向溢出（`scrollWidth == clientWidth`），记录页以干净演示数据截图、翻译页以测试占位 Key 截图。
+- **键帽录制与侧栏热键（v2.11.0）**：快捷键页三个键帽按钮显示 `Ctrl + Alt + F9 / F10 / F11`，侧栏底部同步显示 `Ctrl + Alt + F9` 与「随时翻译选中文字」。点击翻译键帽后进入录制态（按钮「按下组合键…（Esc 取消）」、行高亮、反馈可见），按下 Ctrl+Alt 时按钮实时显示 `Ctrl + Alt + …`；模拟 Ctrl+F8 后值变为 `Ctrl+F8`，键帽与侧栏同步更新；朗读录制同一组合被拒绝并提示冲突；Esc 取消保留原值；「恢复默认快捷键」还原三个默认值并恢复键帽显示；保存后 `settings.json` 快捷键恢复默认、`translate_provider=siliconflow`、11 个平台与硅基流动已配置状态保留。测试仅使用复制数据目录，未改动真实用户设置。
 - **独立快捷键页与录制（v2.10.0）**：v2.10.0 测试版 CDP 实测左侧导航包含「常规 / 动作 / 快捷键 / 翻译 / 记录 / 关于」六个标签；切换到「快捷键」后显示三个现有值 `Ctrl+Alt+F9 / Ctrl+Alt+F10 / Ctrl+Alt+F11` 及各自的「设置快捷键」「清除」按钮。点击「设置快捷键」后按钮变为「按下组合键…」，输入框进入录制态，按下 Ctrl+Alt 时占位提示实时变为 `Ctrl+Alt+…`；模拟 Ctrl+F8 录制成功写入 `Ctrl+F8`，再为朗读录制同一组合键被拒绝并提示与「翻译当前选中文字」冲突；`Esc` 取消后原值 `Ctrl+Alt+F10` 保留；模拟 Ctrl+Shift+F10 录制成功；无修饰键被拒绝；点击输入框也可录制 `Ctrl+Win+F12`；「清除」后保存得到空值。「恢复默认快捷键」还原三个默认值。保存后 `settings.json` 对应字段写入，日志显示 `hook: hotkey translate registered [Ctrl+F8]`、`hook: hotkey speak registered [Ctrl+Shift+F10]`、`hook: hotkey settings disabled`；恢复默认保存后再次正确注册。
 - **v2.10.0 回归**：升级到 v2.10.0 后测试数据副本中 `translate_provider=siliconflow`、11 个平台仍在、`providers.siliconflow.api_key_configured=true`、快捷键为默认值、`card_color=mono`；测试仅使用复制数据目录，未改动真实用户设置。
 - **多平台翻译（v2.9.0）**：v2.9.0 测试版 CDP 实测设置页渲染 11 个平台卡片，默认选中「硅基流动」并正确显示旧版迁移的密钥提示（不显示完整 Key）；真实调用硅基流动 `tencent/Hunyuan-MT-7B` 成功返回 `Simplicity is the ultimate sophistication. → 简单就是极致的精致。`，卡片流式路径正常。切换 MyMemory 后无需任何 Key，设置页「测试翻译」与卡片 `translate_text` 均真实返回译文；切换 DeepL/百度等页面时动态字段（密钥/AppID/Base URL/模型）按平台显隐。真实请求百度、有道使用测试凭据返回 `52003 UNAUTHORIZED USER` / `108` 等可读错误，未崩溃。
@@ -237,9 +249,9 @@ scripts/dev/        开发自测脚本
 - **设置页回归**：常规、动作、翻译、翻译高级、记录、关于六个页签均以 v2.5.1 新样式实机渲染并截图；保存、热键重载、翻译记录写入、关于页 BumpAPI 检查均正常；4 个动作行与 3 个颜色变量正常，无样式错位。
 - **应用图标**：v2.5.1 曾改为黑白线条版；v2.6.2 已恢复原版蓝色图标并重新打入 NSIS/MSI/便携版。
 - **翻译字数（真实 API）**：默认 `translate_chunk_chars=0`，提交 2,376 字符英文文本，日志 `chunks=1`、`max_tokens=5774`、`finish_reason=Some("stop")`；设置为 `600` 后 1,360 字符文本分为 3 段（594+594+169，每段 ≤ 600）并合并成功；`cargo test --lib` 3 项分段单元测试通过。
-- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.10.0`，`sha256=8e496ad9…5c65`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.9.0 返回 `has_update=true, latest_version=2.10.0`；查询 2.10.0 返回 `has_update=false`。
-- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.9.0 启动自动检查真实 BumpAPI，日志验签通过并发现 `latest=2.10.0`；`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,154,447 字节并校验 SHA-256 = `8e496ad924a82bbfbf45cb08d203b60df8f727861ffd163586b16c6a663d5c65`；调用安装助手后旧进程退出，静默安装并重启为 v2.10.0，安装目录版本号验证通过；旧配置、11 个翻译平台与硅基流动已配置状态均保留。
-- **安装包**：NSIS 2,154,447 字节、MSI 3,248,128 字节、便携版 6,238,720 字节；`ProductVersion=2.10.0`；`msiexec /a` 解出 `selection-card.exe` 6,238,720 字节版本 2.10.0。
+- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.11.0`，`sha256=b5c35fe3…8f12`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.10.0 返回 `has_update=true, latest_version=2.11.0`；查询 2.11.0 返回 `has_update=false`。
+- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.10.0 启动自动检查真实 BumpAPI，日志验签通过并发现 `latest=2.11.0`；`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,155,822 字节并校验 SHA-256 = `b5c35fe35d10d622e05bb51caad578d36e8bdd2febc49748983ed1b84b518f12`；调用安装助手后旧进程退出，静默安装并重启为 v2.11.0，安装目录版本号验证通过；旧配置、11 个翻译平台、硅基流动已配置状态与默认快捷键均保留。
+- **安装包**：NSIS 2,155,822 字节、MSI 3,244,032 字节、便携版 6,238,720 字节；`ProductVersion=2.11.0`；`msiexec /a` 解出 `selection-card.exe` 6,238,720 字节版本 2.11.0。
 - **下载源可达性**：本机实测 GitHub Release 资产下载连接被重置，Gitee Release 镜像可直连下载；因此 BumpAPI 版本记录的 `download_url` 指向 Gitee 镜像（GitHub Release 仍同步上传）。客户端验签针对 BumpAPI 返回的 Gitee URL，随后仍校验同一 SHA-256。
 - **回归**：v2.4.0 的字数配置、v2.3.1 的 BumpAPI 验签/无更新隐藏按钮/移除接口地址，以及 v2.2 的流式逐字、拖动、快捷键保持沿用。
 

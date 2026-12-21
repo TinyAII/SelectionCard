@@ -1,8 +1,8 @@
-/* 翻译平台选择器：经典黑白与蓝色渐变两套样式共用变量 */
+/* 翻译平台选择器与快捷键录制组件（配合 settings-modern.css） */
 .provider-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 9px;
 }
 
 .provider-chip {
@@ -11,37 +11,27 @@
   align-items: flex-start;
   gap: 3px;
   padding: 10px 12px;
-  border: 1px solid var(--line-2);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--ink);
+  border: 1px solid #e3e9f2;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink-2);
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .provider-chip:hover {
-  background: var(--hover);
-  border-color: var(--muted);
-}
-
-.provider-chip:focus-visible {
-  outline: 1px solid var(--solid);
-  outline-offset: 2px;
+  background: #f7faff;
+  border-color: #c9dcf6;
+  color: var(--ink);
 }
 
 .provider-chip.active {
-  background: var(--solid);
-  border-color: var(--solid);
-  color: var(--solid-ink);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
-}
-
-:root[data-color="blue"] .provider-chip.active {
-  background: var(--grad);
-  border-color: transparent;
-  box-shadow: var(--grad-shadow, 0 4px 12px rgba(37, 99, 235, 0.24));
+  background: var(--blue-soft);
+  border-color: #bcd8ff;
+  color: var(--blue);
+  box-shadow: 0 2px 8px rgba(22, 119, 255, 0.10);
 }
 
 .provider-chip .provider-name {
@@ -56,12 +46,12 @@
 .provider-chip .provider-tag {
   font-size: 10.5px;
   line-height: 1.5;
-  opacity: 0.72;
+  color: var(--faint);
   letter-spacing: 0.02em;
 }
 
 .provider-chip.active .provider-tag {
-  opacity: 0.92;
+  color: #3b82d6;
 }
 
 .provider-current {
@@ -73,26 +63,25 @@
 
 .provider-current .group-title {
   margin-bottom: 0;
+  font-size: 14px;
 }
 
 .provider-badge {
-  padding: 2px 8px;
-  border: 1px solid var(--line-2);
+  padding: 2px 9px;
+  border: 1px solid #d5e6ff;
   border-radius: 999px;
-  color: var(--muted);
+  background: var(--blue-soft);
+  color: var(--blue);
   font-size: 10.5px;
-  line-height: 1.5;
+  font-weight: 600;
+  line-height: 1.55;
   white-space: nowrap;
-}
-
-:root[data-color="blue"] .provider-badge {
-  border-color: #bfd4f2;
-  background: #eff6ff;
-  color: #1d4ed8;
 }
 
 .provider-current #btn-provider-site {
   margin-left: auto;
+  height: 30px;
+  font-size: 11.5px;
 }
 
 .provider-desc {
@@ -100,50 +89,52 @@
 }
 
 .provider-warn {
-  color: var(--ink);
-  background: var(--soft);
-  border-left: 2px solid var(--solid);
-  border-radius: 4px;
-  padding: 8px 10px;
+  padding: 9px 11px;
+  border: 1px solid #f0ead6;
+  border-left: 3px solid #e2b45c;
+  border-radius: 9px;
+  background: #fbfaf5;
+  color: #5c5748;
   line-height: 1.7;
 }
 
-@media (max-width: 700px) {
-  .provider-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* 快捷键录制面板 */
+/* ── 快捷键录制 ── */
 .hotkey-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
 .hotkey-item {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 58px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-2);
+  transition: background 0.15s ease;
+}
+
+.hotkey-item:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.hotkey-item:last-child {
+  padding-bottom: 2px;
 }
 
 .hotkey-item.recording {
-  border-color: var(--solid);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.06);
-}
-
-:root[data-color="blue"] .hotkey-item.recording {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+  margin: 0 -10px;
+  padding: 11px 10px;
+  border-top-color: transparent;
+  border-radius: 11px;
+  background: var(--blue-softer);
+  box-shadow: inset 0 0 0 1px #cfe3ff;
 }
 
 .hotkey-info {
+  flex: 1;
   min-width: 0;
 }
 
@@ -151,59 +142,130 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 100%;
+  flex: none;
 }
 
-.hotkey-controls input[type="text"] {
-  flex: 1;
-  width: auto;
+.hotkey-controls input.hotkey-native {
+  position: absolute;
+  width: 0;
+  height: 0;
   min-width: 0;
-  padding: 7px 8px;
-  text-align: center;
-  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  background: var(--soft);
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.key-recorder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  min-width: 196px;
+  padding: 0 12px;
+  border: 1px solid #d8e3f2;
+  border-radius: 10px;
+  background: #f8fafd;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease, color 0.14s ease;
 }
 
-.hotkey-controls input[type="text"].recording {
-  border-color: #3b82f6;
-  background: var(--panel);
-  color: #1d4ed8;
-  cursor: text;
+.key-recorder:hover {
+  border-color: #b8cde8;
+  background: #f2f7ff;
+  color: var(--ink);
 }
 
-.hotkey-record.recording {
-  background: var(--solid);
-  border-color: var(--solid);
-  color: var(--solid-ink);
+.key-recorder kbd {
+  display: inline-block;
+  min-width: 28px;
+  padding: 4px 9px;
+  border: 1px solid #d5dfec;
+  border-bottom-width: 2px;
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+  font: 600 12px/1.35 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  text-align: center;
+  box-shadow: 0 1px 0 rgba(24, 44, 90, 0.04);
 }
 
-:root[data-color="blue"] .hotkey-record.recording {
-  background: var(--grad);
-  border-color: transparent;
+.key-recorder .chord {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.key-recorder .chord i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--faint);
+}
+
+.key-recorder .rec-state {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.key-recorder.recording {
+  border-color: var(--blue-2);
+  background: var(--blue-soft);
+  color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(47, 140, 255, 0.14);
+}
+
+.key-recorder.recording .rec-state {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.hotkey-controls [data-clear-hotkey] {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 11.5px;
+}
+
+.hotkey-controls [data-clear-hotkey]:hover {
+  color: #c0353a;
+  background: #fff2f2;
 }
 
 .hotkey-feedback {
-  margin-top: 10px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--soft);
-  color: var(--muted);
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dcebff;
+  border-radius: 10px;
+  background: var(--blue-softer);
+  color: #46546b;
   font-size: 12px;
-  line-height: 1.7;
-  border-left: 2px solid var(--line-2);
+  line-height: 1.65;
 }
 
 .hotkey-feedback.error {
-  color: var(--ink);
-  border-left-color: var(--solid);
+  border-color: #ffd3d4;
+  background: #fff3f3;
+  color: #b02a30;
 }
 
-:root[data-color="blue"] .hotkey-feedback.error {
-  border-left-color: #2563eb;
-  background: #eff6ff;
-  color: #1e3a8a;
+@media (max-width: 720px) {
+  .provider-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hotkey-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .key-recorder {
+    flex: 1;
+    min-width: 0;
+  }
 }

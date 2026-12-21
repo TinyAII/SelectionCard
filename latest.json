@@ -1,15 +1,15 @@
 {
-  "version": "2.10.0",
-  "notes": "## 划词卡片 v2.10.0\n\n- 新增独立的「快捷键」设置页：左侧导航新增「快捷键」入口，三个全局快捷键各自提供「设置快捷键」「清除」按钮，不再需要手动输入组合键格式。\n- 点击「设置快捷键」或快捷键输入框即可录制：直接按下 Ctrl / Alt / Shift / Win + 主键（A-Z、0-9、F1-F24、Space、Tab、Enter、方向键等）；按 Esc 取消，实时显示当前按下的修饰键提示。\n- 录制时自动校验：至少需要一个修饰键；与另外两个全局快捷键冲突时会拒绝并提示；支持「恢复默认快捷键」（Ctrl+Alt+F9 / F10 / F11）；保存后立即重新注册，保留原有快捷键后端逻辑。\n- 翻译平台设置与其他功能保持不变：默认继续使用原先免费的硅基流动混元翻译，11 个内置平台独立配置，旧版 Key 自动迁移；默认经典黑白配色、复制后自动收起卡片、BumpAPI 验签自动更新。",
-  "published_at": "2026-12-21T10:15:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.10.0",
+  "version": "2.11.0",
+  "notes": "## 划词卡片 v2.11.0\n\n- 全新设置中心界面：采用更清爽的卡片式蓝色设计——白色侧栏配图标导航、浅蓝激活项、浅灰蓝背景、圆角白色卡片与柔和阴影。\n- 固定顶栏显示当前页面标题、副标题与右上角保存状态胶囊（已保存 / 有未保存的修改 / 正在保存 / 保存失败）；底部为固定操作栏与蓝色渐变主按钮。\n- 快捷键页面改用按键键帽显示（如 Ctrl + Alt + F9），点击键帽按钮即可录制，按 Esc 取消；支持冲突提示、清除与恢复默认。左侧栏底部实时显示当前翻译热键。\n- 全面更新通用、动作、翻译、记录、关于页面：蓝色开关控件、统一下拉框与输入框、蓝色信息提示卡、动作图标与历史记录卡片均采用新版风格；翻译平台选择器也同步为新版浅蓝选中样式。\n- 设置中心统一使用新版蓝色界面；「卡片配色」设置现在仅作用于悬浮卡片（经典黑白 / 蓝色渐变）。\n- 其他功能保持不变：默认继续使用原先免费的硅基流动混元翻译，11 个内置翻译平台独立配置，旧版密钥自动迁移，复制后自动收起卡片，BumpAPI 验签自动更新。",
+  "published_at": "2026-12-21T14:15:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.11.0",
   "assets": [
     {
-      "name": "SelectionCard_2.10.0_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.10.0/SelectionCard_2.10.0_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.10.0/SelectionCard_2.10.0_x64-setup.exe",
-      "size": 2154447,
-      "sha256": "8e496ad924a82bbfbf45cb08d203b60df8f727861ffd163586b16c6a663d5c65"
+      "name": "SelectionCard_2.11.0_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.11.0/SelectionCard_2.11.0_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.11.0/SelectionCard_2.11.0_x64-setup.exe",
+      "size": 2155822,
+      "sha256": "b5c35fe35d10d622e05bb51caad578d36e8bdd2febc49748983ed1b84b518f12"
     }
   ]
 }
