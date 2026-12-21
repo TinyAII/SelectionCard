@@ -131,6 +131,8 @@ struct SettingsUpdate {
     #[serde(default)]
     theme: Option<String>,
     #[serde(default)]
+    card_color: Option<String>,
+    #[serde(default)]
     target_lang: Option<String>,
     #[serde(default)]
     search_engine: Option<String>,
@@ -518,6 +520,7 @@ fn save_settings(app: AppHandle, update: SettingsUpdate) -> Result<SettingsView,
     assign!(blacklist);
     assign!(prefer_uia);
     assign!(theme);
+    assign!(card_color);
     assign!(target_lang);
     assign!(search_engine);
     assign!(glossary);

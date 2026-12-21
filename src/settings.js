@@ -31,6 +31,19 @@ let clearKeyPending = false;
 let saving = false;
 let historyData = { entries: [], total: 0, favorites: 0 };
 
+const CARD_COLOR_SCHEMES = new Set(["mono", "blue"]);
+
+function applyColorScheme(color) {
+  const scheme = CARD_COLOR_SCHEMES.has(color) ? color : "mono";
+  const link = $("settings-theme-css");
+  if (link) {
+    const href = scheme === "blue" ? "settings.css" : "settings-mono.css";
+    if (link.getAttribute("href") !== href) link.setAttribute("href", href);
+  }
+  if (scheme === "blue") document.documentElement.dataset.color = "blue";
+  else delete document.documentElement.dataset.color;
+}
+
 function setSaveStatus(text, cls = "") {
   const el = $("save-status");
   el.textContent = text;
@@ -125,6 +138,9 @@ function populate(view) {
   $("trigger_double_click").checked = !!view.trigger_double_click;
   $("min_drag_px").value = view.min_drag_px;
   $("theme").value = view.theme;
+  const cardColor = view.card_color === "blue" ? "blue" : "mono";
+  $("card_color").value = cardColor;
+  applyColorScheme(cardColor);
   $("search_engine").value = view.search_engine;
   $("autostart").checked = !!view.autostart;
   $("blacklist").value = (view.blacklist || []).join("\n");
@@ -173,6 +189,7 @@ function collectUpdate() {
       .filter(Boolean),
     prefer_uia: $("prefer_uia").checked,
     theme: $("theme").value,
+    card_color: $("card_color").value,
     target_lang: $("target_lang").value,
     search_engine: $("search_engine").value,
     glossary: $("glossary")
@@ -216,6 +233,11 @@ async function save() {
 $("btn-save").addEventListener("click", save);
 $("content").addEventListener("input", markDirty);
 $("content").addEventListener("change", markDirty);
+
+$("card_color").addEventListener("change", () => {
+  applyColorScheme($("card_color").value);
+  markDirty();
+});
 
 $("api_key").addEventListener("input", () => {
   if ($("api_key").value.trim()) {

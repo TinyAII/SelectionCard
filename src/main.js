@@ -185,9 +185,26 @@ function renderActions() {
   }
 }
 
+const CARD_COLOR_SCHEMES = new Set(["mono", "blue"]);
+
+function applyColorScheme(color) {
+  const scheme = CARD_COLOR_SCHEMES.has(color) ? color : "mono";
+  const link = document.getElementById("card-theme-css");
+  if (link) {
+    const href = scheme === "blue" ? "style.css" : "style-mono.css";
+    if (link.getAttribute("href") !== href) {
+      link.setAttribute("href", href);
+      link.addEventListener("load", () => requestAnimationFrame(reportSize), { once: true });
+    }
+  }
+  if (scheme === "blue") document.documentElement.dataset.color = "blue";
+  else delete document.documentElement.dataset.color;
+}
+
 function applySettings(next) {
   if (!next) return;
   settings = next;
+  applyColorScheme(settings.card_color || "mono");
   if (settings.theme === "dark" || settings.theme === "light") {
     document.documentElement.dataset.theme = settings.theme;
   } else {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>划词卡片 · 设置</title>
-    <link rel="stylesheet" href="settings.css" />
+    <link id="settings-theme-css" rel="stylesheet" href="settings-mono.css" />
   </head>
   <body>
     <div class="layout">
@@ -64,6 +64,14 @@
 
             <div class="group">
               <div class="group-title">外观</div>
+              <label class="field inline">
+                <span>卡片配色</span>
+                <select id="card_color">
+                  <option value="mono">经典黑白（默认）</option>
+                  <option value="blue">蓝色渐变</option>
+                </select>
+              </label>
+              <div class="hint" style="margin-bottom: 14px;">经典黑白为原版极简黑白灰线条配色；蓝色渐变为蓝底白纹工具栏与按钮。配色同时应用于设置中心的图标、页签与主按钮（下方主题控制浅色/深色）。</div>
               <label class="field inline">
                 <span>卡片主题</span>
                 <select id="theme">

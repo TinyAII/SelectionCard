@@ -1,15 +1,15 @@
 {
-  "version": "2.7.1",
-  "notes": "## 划词卡片 v2.7.1\n\n- 点击卡片工具栏「复制」成功后立即收起弹窗，不再需要再点一下外部关闭；若复制失败会保留卡片并提示「复制失败」。\n- 点击翻译面板里的「复制译文」成功后同样立即收起卡片，无需额外点击。\n- 复制前会校验当前文本版本，避免复制过程中出现新取词时误关新卡片；收起后下次弹出仍从折叠状态开始。\n- 其他功能与 v2.7.0 一致：全局蓝色渐变主题、短词翻译修复、托盘左键打开设置、BumpAPI 验签自动更新。",
-  "published_at": "2026-12-20T19:26:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.7.1",
+  "version": "2.8.0",
+  "notes": "## 划词卡片 v2.8.0\n\n- 新增「设置 → 一般 → 外观 → 卡片配色」：可选「经典黑白（默认）」和「蓝色渐变」。\n- 默认恢复为原来的经典黑白灰线条配色：白色卡片、黑色细线边框、深灰线性图标与文字、黑色激活态；设置中心恢复原来的单色表单、黑色主按钮、经典蓝色 Logo。\n- 选择「蓝色渐变」并保存后，卡片工具栏与设置中心的图标、选中页签、主按钮、动作图标、排序按钮、收藏/译文标签切回蓝色渐变白纹主题；设置页选择时可即时预览，保存后卡片立即生效。\n- 旧版本升级后若 `settings.json` 没有 `card_color` 字段则默认使用经典黑白；在设置中选择「蓝色渐变」并保存后，选择会持久化到 `settings.json`。\n- 深色模式仍沿用「卡片主题」（跟随系统/浅色/深色）；点击复制后自动收起卡片、短词翻译修复、托盘左键打开设置、BumpAPI 验签更新等功能保持不变。",
+  "published_at": "2026-12-21T08:30:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.8.0",
   "assets": [
     {
-      "name": "SelectionCard_2.7.1_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.7.1/SelectionCard_2.7.1_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.7.1/SelectionCard_2.7.1_x64-setup.exe",
-      "size": 2112723,
-      "sha256": "ef96426f50614db0d1dae8fcc4a31af601481d512d41067b0ebb1a9128a3ade4"
+      "name": "SelectionCard_2.8.0_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.8.0/SelectionCard_2.8.0_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.8.0/SelectionCard_2.8.0_x64-setup.exe",
+      "size": 2118501,
+      "sha256": "ff411a858b625b015ad9bb4c08954ffce19454b0e1d5f3fca2234d2714f4245e"
     }
   ]
 }

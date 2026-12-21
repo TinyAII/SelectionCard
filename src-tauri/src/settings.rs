@@ -16,6 +16,8 @@ pub const DEFAULT_MODEL: &str = "tencent/Hunyuan-MT-7B";
 pub const DEFAULT_TIMEOUT_SECS: u64 = 30;
 pub const KNOWN_ACTIONS: [&str; 4] = ["copy", "translate", "search", "speak"];
 pub const THEMES: [&str; 3] = ["system", "light", "dark"];
+/// 卡片/设置页配色：mono = 经典黑白（默认），blue = 蓝色渐变
+pub const CARD_COLORS: [&str; 2] = ["mono", "blue"];
 pub const TARGET_LANGS: [&str; 9] = ["auto", "zh", "en", "ja", "ko", "fr", "de", "es", "ru"];
 pub const SEARCH_ENGINES: [&str; 3] = ["bing", "baidu", "google"];
 
@@ -47,6 +49,8 @@ pub struct Settings {
     pub prefer_uia: bool,
 
     pub theme: String,
+    /// 卡片配色：mono（经典黑白，默认）/ blue（蓝色渐变）
+    pub card_color: String,
     pub target_lang: String,
     pub search_engine: String,
     /// 术语表：每行一条“原文=译文”或“原文=>译文”
@@ -91,6 +95,7 @@ impl Default for Settings {
             blacklist: Vec::new(),
             prefer_uia: true,
             theme: "system".to_string(),
+            card_color: "mono".to_string(),
             target_lang: "auto".to_string(),
             search_engine: "bing".to_string(),
             glossary: Vec::new(),
@@ -118,6 +123,7 @@ pub struct SettingsView {
     pub blacklist: Vec<String>,
     pub prefer_uia: bool,
     pub theme: String,
+    pub card_color: String,
     pub target_lang: String,
     pub search_engine: String,
     pub glossary: Vec<String>,
@@ -187,6 +193,7 @@ pub fn view(s: &Settings) -> SettingsView {
         blacklist: s.blacklist.clone(),
         prefer_uia: s.prefer_uia,
         theme: s.theme.clone(),
+        card_color: s.card_color.clone(),
         target_lang: s.target_lang.clone(),
         search_engine: s.search_engine.clone(),
         glossary: s.glossary.clone(),
@@ -222,6 +229,9 @@ fn normalize(s: &mut Settings) {
 
     if !THEMES.contains(&s.theme.as_str()) {
         s.theme = "system".to_string();
+    }
+    if !CARD_COLORS.contains(&s.card_color.as_str()) {
+        s.card_color = "mono".to_string();
     }
     if !TARGET_LANGS.contains(&s.target_lang.as_str()) {
         s.target_lang = "auto".to_string();
