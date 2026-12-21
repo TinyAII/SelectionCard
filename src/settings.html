@@ -20,6 +20,7 @@
         <nav id="tabs">
           <button class="tab active" type="button" data-tab="general">常规</button>
           <button class="tab" type="button" data-tab="actions">动作</button>
+          <button class="tab" type="button" data-tab="hotkeys">快捷键</button>
           <button class="tab" type="button" data-tab="translate">翻译</button>
           <button class="tab" type="button" data-tab="history">记录</button>
           <button class="tab" type="button" data-tab="about">关于</button>
@@ -84,23 +85,6 @@
             </div>
 
             <div class="group">
-              <div class="group-title">全局快捷键</div>
-              <label class="field">
-                <span>翻译当前选中文字</span>
-                <input type="text" id="hotkey_translate" placeholder="Ctrl+Alt+F9（留空禁用）" spellcheck="false" />
-              </label>
-              <label class="field">
-                <span>朗读当前选中文字</span>
-                <input type="text" id="hotkey_speak" placeholder="Ctrl+Alt+F10（留空禁用）" spellcheck="false" />
-              </label>
-              <label class="field">
-                <span>打开设置窗口</span>
-                <input type="text" id="hotkey_settings" placeholder="Ctrl+Alt+F11（留空禁用）" spellcheck="false" />
-              </label>
-              <div class="hint">格式：修饰键 <code>Ctrl</code>/<code>Alt</code>/<code>Shift</code>/<code>Win</code> + 主键（A-Z、0-9、F1-F24、Space 等），用 <code>+</code> 连接，至少包含一个修饰键；留空可禁用。保存后立即重新注册；如被其他软件占用会在调试日志中记录失败。</div>
-            </div>
-
-            <div class="group">
               <div class="group-title">搜索</div>
               <label class="field inline">
                 <span>默认搜索引擎</span>
@@ -136,6 +120,60 @@
             <p class="lead">勾选要在卡片上显示的动作，用 ↑ ↓ 调整顺序。保存后卡片动作条立即更新。</p>
             <div id="actions-list" class="actions-list"></div>
             <div class="note">动作条上的图钉按钮用于固定卡片：固定后点击外部不会隐藏，按 Esc、再次取词或取消固定后恢复。</div>
+          </section>
+
+          <!-- 快捷键 -->
+          <section class="pane" id="pane-hotkeys">
+            <h2>快捷键</h2>
+            <p class="lead">设置全局快捷键：点击「设置快捷键」后直接按下想要的组合键即可录制；录制完成后点击右下角「保存并应用」立即生效。</p>
+
+            <div class="group">
+              <div class="group-title">全局快捷键</div>
+              <div class="hotkey-list">
+                <div class="hotkey-item">
+                  <div class="hotkey-info">
+                    <div class="row-title">翻译当前选中文字</div>
+                    <div class="row-desc">在任意应用中按下该组合键，直接翻译当前选中的文字。</div>
+                  </div>
+                  <div class="hotkey-controls">
+                    <input type="text" id="hotkey_translate" placeholder="未设置" spellcheck="false" readonly />
+                    <button type="button" class="btn small hotkey-record" data-record-hotkey="hotkey_translate">设置快捷键</button>
+                    <button type="button" class="btn ghost small" data-clear-hotkey="hotkey_translate">清除</button>
+                  </div>
+                </div>
+                <div class="hotkey-item">
+                  <div class="hotkey-info">
+                    <div class="row-title">朗读当前选中文字</div>
+                    <div class="row-desc">在任意应用中按下该组合键，朗读当前选中的文字；再次按下会打断上一段。</div>
+                  </div>
+                  <div class="hotkey-controls">
+                    <input type="text" id="hotkey_speak" placeholder="未设置" spellcheck="false" readonly />
+                    <button type="button" class="btn small hotkey-record" data-record-hotkey="hotkey_speak">设置快捷键</button>
+                    <button type="button" class="btn ghost small" data-clear-hotkey="hotkey_speak">清除</button>
+                  </div>
+                </div>
+                <div class="hotkey-item">
+                  <div class="hotkey-info">
+                    <div class="row-title">打开设置窗口</div>
+                    <div class="row-desc">在任意应用中按下该组合键，打开或前置设置中心窗口。</div>
+                  </div>
+                  <div class="hotkey-controls">
+                    <input type="text" id="hotkey_settings" placeholder="未设置" spellcheck="false" readonly />
+                    <button type="button" class="btn small hotkey-record" data-record-hotkey="hotkey_settings">设置快捷键</button>
+                    <button type="button" class="btn ghost small" data-clear-hotkey="hotkey_settings">清除</button>
+                  </div>
+                </div>
+              </div>
+              <div class="hotkey-feedback hidden" id="hotkey-feedback"></div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">录制说明</div>
+              <div class="hint">点击「设置快捷键」或快捷键输入框开始录制，然后同时按下至少一个修饰键（<code>Ctrl</code> / <code>Alt</code> / <code>Shift</code> / <code>Win</code>）和一个主键（<code>A-Z</code>、<code>0-9</code>、<code>F1-F24</code>、<code>Space</code>、<code>Tab</code>、<code>Enter</code>、方向键等）；按 <code>Esc</code> 可取消录制。保存后立即重新注册，如组合键被其他软件占用会在调试日志中记录失败。</div>
+              <div class="about-actions" style="margin-top: 12px; margin-bottom: 0;">
+                <button type="button" class="btn ghost small" id="btn-reset-hotkeys">恢复默认快捷键</button>
+              </div>
+            </div>
           </section>
 
           <!-- 翻译 -->

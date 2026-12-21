@@ -11,7 +11,7 @@ const ACTION_META = {
   },
   translate: {
     label: "翻译",
-    desc: "把选中文字发送给硅基流动混元翻译模型，在卡片内展开译文。",
+    desc: "把选中文字发送给「翻译」页当前选中的平台，在卡片内展开译文。",
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h9M7.5 3v2M5 5c.6 3.2 2.6 6.2 5.5 8M10.5 5c-.7 3.4-2.8 6.6-5.6 8.8" /><path d="M13 20l4-9 4 9M14.6 17h4.8" /></svg>',
   },
   search: {
@@ -30,6 +30,18 @@ let actionState = [];
 let clearKeyPending = false;
 let saving = false;
 let historyData = { entries: [], total: 0, favorites: 0 };
+
+const HOTKEY_DEFAULTS = {
+  hotkey_translate: "Ctrl+Alt+F9",
+  hotkey_speak: "Ctrl+Alt+F10",
+  hotkey_settings: "Ctrl+Alt+F11",
+};
+const HOTKEY_LABELS = {
+  hotkey_translate: "翻译当前选中文字",
+  hotkey_speak: "朗读当前选中文字",
+  hotkey_settings: "打开设置窗口",
+};
+let recordingHotkey = null;
 
 const CARD_COLOR_SCHEMES = new Set(["mono", "blue"]);
 
@@ -296,6 +308,174 @@ $("btn-provider-site").addEventListener("click", async () => {
   }
 });
 
+// ── 快捷键录制 ──
+function setHotkeyFeedback(text, isError = false) {
+  const box = $("hotkey-feedback");
+  if (!box) return;
+  box.textContent = text || "";
+  box.className = "hotkey-feedback" + (isError ? " error" : "") + (text ? "" : " hidden");
+}
+
+function stopHotkeyRecording() {
+  if (!recordingHotkey) return;
+  const id = recordingHotkey;
+  recordingHotkey = null;
+  const input = $(id);
+  if (input) {
+    input.classList.remove("recording");
+    input.placeholder = "未设置";
+  }
+  const btn = document.querySelector(`[data-record-hotkey="${id}"]`);
+  if (btn) {
+    btn.classList.remove("recording");
+    btn.textContent = "设置快捷键";
+  }
+  document.querySelectorAll(".hotkey-item.recording").forEach((item) => item.classList.remove("recording"));
+}
+
+function normalizeHotkeyMainKey(e) {
+  const code = e.code || "";
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+  if (/^Numpad[0-9]$/.test(code)) return code.slice(-1);
+  if (/^F([1-9]|1[0-9]|2[0-4])$/.test(code)) return code;
+  const map = {
+    Space: "Space",
+    Tab: "Tab",
+    Enter: "Enter",
+    NumpadEnter: "Enter",
+    Backspace: "Backspace",
+    Delete: "Delete",
+    Insert: "Insert",
+    Home: "Home",
+    End: "End",
+    PageUp: "PageUp",
+    PageDown: "PageDown",
+    ArrowUp: "Up",
+    ArrowDown: "Down",
+    ArrowLeft: "Left",
+    ArrowRight: "Right",
+  };
+  if (code && map[code]) return map[code];
+  const key = e.key || "";
+  if (key === " " || key === "Spacebar") return "Space";
+  if (key === "Esc") return "Esc";
+  if (key === "Enter") return "Enter";
+  if (key === "Tab") return "Tab";
+  if (key === "Backspace") return "Backspace";
+  if (key === "Delete") return "Delete";
+  if (key === "Insert") return "Insert";
+  if (key === "Home") return "Home";
+  if (key === "End") return "End";
+  if (key === "PageUp") return "PageUp";
+  if (key === "PageDown") return "PageDown";
+  if (key === "ArrowUp") return "Up";
+  if (key === "ArrowDown") return "Down";
+  if (key === "ArrowLeft") return "Left";
+  if (key === "ArrowRight") return "Right";
+  if (/^F([1-9]|1[0-9]|2[0-4])$/i.test(key)) return key.toUpperCase();
+  if (key.length === 1 && /[a-z0-9]/i.test(key)) return key.toUpperCase();
+  return null;
+}
+
+function startHotkeyRecording(id, toggle = false) {
+  if (!HOTKEY_LABELS[id]) return;
+  if (recordingHotkey === id) {
+    if (toggle) {
+      stopHotkeyRecording();
+      setHotkeyFeedback("已取消录制。");
+    }
+    return;
+  }
+  stopHotkeyRecording();
+  recordingHotkey = id;
+  const input = $(id);
+  const btn = document.querySelector(`[data-record-hotkey="${id}"]`);
+  input.classList.add("recording");
+  input.placeholder = "请按下组合键…";
+  input.blur();
+  if (btn) {
+    btn.classList.add("recording");
+    btn.textContent = "按下组合键…";
+  }
+  const row = input.closest(".hotkey-item");
+  if (row) row.classList.add("recording");
+  setHotkeyFeedback(`正在为「${HOTKEY_LABELS[id]}」录制快捷键：请同时按下至少一个修饰键（Ctrl / Alt / Shift / Win）和一个主键；按 Esc 取消。`);
+}
+
+function onHotkeyKeyDown(e) {
+  if (!recordingHotkey) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.repeat) return;
+  const id = recordingHotkey;
+  const mods = [];
+  if (e.ctrlKey) mods.push("Ctrl");
+  if (e.altKey) mods.push("Alt");
+  if (e.shiftKey) mods.push("Shift");
+  if (e.metaKey) mods.push("Win");
+  const modifierKeys = new Set(["Control", "Shift", "Alt", "Meta", "AltGraph", "OS", "Win"]);
+  if (modifierKeys.has(e.key)) {
+    $(id).placeholder = mods.length ? `${mods.join("+")}+…` : "请按下组合键…";
+    return;
+  }
+  if (e.key === "Escape" && !mods.length) {
+    stopHotkeyRecording();
+    setHotkeyFeedback("已取消录制。");
+    return;
+  }
+  const main = normalizeHotkeyMainKey(e);
+  if (!main) {
+    setHotkeyFeedback("不支持的按键：请使用字母、数字、F1–F24、空格、方向键、Tab、Enter、Esc 等主键。", true);
+    return;
+  }
+  if (!mods.length) {
+    setHotkeyFeedback("至少需要按住一个修饰键：Ctrl / Alt / Shift / Win。", true);
+    return;
+  }
+  const combo = [...mods, main].join("+");
+  const conflictId = Object.keys(HOTKEY_DEFAULTS).find(
+    (other) => other !== id && $(other).value.trim().toUpperCase() === combo.toUpperCase()
+  );
+  if (conflictId) {
+    setHotkeyFeedback(`「${combo}」已被「${HOTKEY_LABELS[conflictId]}」使用，请换一个组合键。`, true);
+    return;
+  }
+  $(id).value = combo;
+  stopHotkeyRecording();
+  markDirty();
+  setHotkeyFeedback(`已记录「${HOTKEY_LABELS[id]}」：${combo}。点击右下角「保存并应用」后生效；如被其他软件占用会注册失败并写入调试日志。`);
+}
+
+document.addEventListener("keydown", onHotkeyKeyDown, true);
+
+document.querySelectorAll("[data-record-hotkey]").forEach((btn) => {
+  btn.addEventListener("click", () => startHotkeyRecording(btn.dataset.recordHotkey, true));
+});
+
+document.querySelectorAll("[data-clear-hotkey]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const id = btn.dataset.clearHotkey;
+    if (recordingHotkey === id) stopHotkeyRecording();
+    $(id).value = "";
+    markDirty();
+    setHotkeyFeedback(`已清除「${HOTKEY_LABELS[id]}」的快捷键，点击「保存并应用」后禁用。`);
+  });
+});
+
+document.querySelectorAll(".hotkey-controls input").forEach((input) => {
+  input.addEventListener("click", () => startHotkeyRecording(input.id));
+});
+
+$("btn-reset-hotkeys").addEventListener("click", () => {
+  stopHotkeyRecording();
+  for (const [id, combo] of Object.entries(HOTKEY_DEFAULTS)) {
+    $(id).value = combo;
+  }
+  markDirty();
+  setHotkeyFeedback("已恢复默认快捷键，点击「保存并应用」后生效。");
+});
+
 function setSaveStatus(text, cls = "") {
   const el = $("save-status");
   el.textContent = text;
@@ -332,6 +512,7 @@ function escapeHtml(value) {
 // ── 页签切换 ──
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
+    stopHotkeyRecording();
     document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
     document.querySelectorAll(".pane").forEach((p) => p.classList.remove("active"));
     tab.classList.add("active");
@@ -386,6 +567,8 @@ $("actions-list").addEventListener("click", (e) => {
 
 // ── 填充表单 ──
 function populate(view) {
+  stopHotkeyRecording();
+  setHotkeyFeedback("");
   $("trigger_drag").checked = !!view.trigger_drag;
   $("trigger_double_click").checked = !!view.trigger_double_click;
   $("min_drag_px").value = view.min_drag_px;

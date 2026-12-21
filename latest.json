@@ -1,15 +1,15 @@
 {
-  "version": "2.9.0",
-  "notes": "## 划词卡片 v2.9.0\n\n- 翻译平台可选并可多平台独立配置：在「设置 → 翻译」新增 11 个内置平台的卡片选择器，点击任意平台即切换到该平台对应的配置页面。\n- 内置平台：硅基流动（默认）、MyMemory（免费免 Key）、谷歌翻译（免费免 Key，需可访问 Google 网络）、DeepL、百度翻译、有道翻译、微软翻译（Azure Translator）、DeepSeek、Kimi（Moonshot）、OpenAI、自定义 OpenAI 兼容。\n- 默认继续使用原先免费的硅基流动混元翻译（tencent/Hunyuan-MT-7B），旧版设置文件与旧版加密 Key 自动迁移，原有配置不丢失。\n- 每个平台的接口地址、模型、AppID/Region 与密钥独立保存；切换平台不会覆盖其他平台配置，保存时一次写入所有平台的新密钥。\n- 所有平台密钥统一使用 Windows DPAPI 加密保存在 secret.dat（改为多平台密钥映射），不写入 settings.json 或源码；支持单独清除某个平台的 Key。\n- 各平台真实适配：OpenAI 兼容平台支持流式逐字、术语表与长文分段；MyMemory/Google/DeepL/百度/有道/微软按官方接口签名或请求格式调用，自动按平台上限分段。\n- 支持在配置页点击「打开官网 / 获取 Key」跳转对应官方控制台；「测试翻译」可用当前表单参数真实测试所选平台。\n- 其他功能不变：卡片配色可选且默认经典黑白、复制后自动收起卡片、托盘左键打开设置、BumpAPI 验签自动更新。",
-  "published_at": "2026-12-21T09:50:00+08:00",
-  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.9.0",
+  "version": "2.10.0",
+  "notes": "## 划词卡片 v2.10.0\n\n- 新增独立的「快捷键」设置页：左侧导航新增「快捷键」入口，三个全局快捷键各自提供「设置快捷键」「清除」按钮，不再需要手动输入组合键格式。\n- 点击「设置快捷键」或快捷键输入框即可录制：直接按下 Ctrl / Alt / Shift / Win + 主键（A-Z、0-9、F1-F24、Space、Tab、Enter、方向键等）；按 Esc 取消，实时显示当前按下的修饰键提示。\n- 录制时自动校验：至少需要一个修饰键；与另外两个全局快捷键冲突时会拒绝并提示；支持「恢复默认快捷键」（Ctrl+Alt+F9 / F10 / F11）；保存后立即重新注册，保留原有快捷键后端逻辑。\n- 翻译平台设置与其他功能保持不变：默认继续使用原先免费的硅基流动混元翻译，11 个内置平台独立配置，旧版 Key 自动迁移；默认经典黑白配色、复制后自动收起卡片、BumpAPI 验签自动更新。",
+  "published_at": "2026-12-21T10:15:00+08:00",
+  "release_url": "https://github.com/TinyAII/SelectionCard/releases/tag/v2.10.0",
   "assets": [
     {
-      "name": "SelectionCard_2.9.0_x64-setup.exe",
-      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.9.0/SelectionCard_2.9.0_x64-setup.exe",
-      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.9.0/SelectionCard_2.9.0_x64-setup.exe",
-      "size": 2152227,
-      "sha256": "f8b6ca44fc317af41dc805cce559f911d7ca7881e886205d8bcd513dfc90ffff"
+      "name": "SelectionCard_2.10.0_x64-setup.exe",
+      "url": "https://github.com/TinyAII/SelectionCard/releases/download/v2.10.0/SelectionCard_2.10.0_x64-setup.exe",
+      "gitee_url": "https://gitee.com/ctsq/SelectionCard/releases/download/v2.10.0/SelectionCard_2.10.0_x64-setup.exe",
+      "size": 2154447,
+      "sha256": "8e496ad924a82bbfbf45cb08d203b60df8f727861ffd163586b16c6a663d5c65"
     }
   ]
 }
