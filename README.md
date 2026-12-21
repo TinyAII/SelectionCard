@@ -1,4 +1,4 @@
-# 划词卡片（SelectionCard）v2.8.0
+# 划词卡片（SelectionCard）v2.9.0
 
 > 在任意 Windows 应用里**拖选文字或双击选词**，鼠标旁弹出一个不抢焦点的小卡片：复制、流式逐字翻译、搜索、朗读。
 
@@ -9,6 +9,18 @@
 - GitHub：<https://github.com/TinyAII/SelectionCard>
 - Gitee：<https://gitee.com/ctsq/SelectionCard>
 - 问题反馈：<https://github.com/TinyAII/SelectionCard/issues>
+
+## v2.9.0 更新：多平台翻译可选，默认沿用免费硅基流动
+
+- **翻译平台多选/独立配置**：在「设置 → 翻译」新增平台选择器，内置 11 个平台；点击任意平台卡片即切换到该平台对应的配置页面，各平台的接口地址、模型、AppID/Region 与密钥独立保存，切换不会覆盖其他平台。
+- **内置平台（11 个）**：
+  - **硅基流动（默认）**：原版免费混元翻译 `tencent/Hunyuan-MT-7B`，OpenAI 兼容流式输出，支持术语表与长文分段；旧版设置与旧版加密 Key 自动迁移，升级后默认继续使用它。
+  - **免费免 Key**：MyMemory（无需注册，有每日免费额度）、谷歌翻译（公共 `translate.googleapis.com` 接口，需本机可访问 Google 的网络环境，国内网络可能超时）。
+  - **API 平台**：DeepL（免费 Key 以 `:fx` 结尾自动走免费端点）、百度翻译（AppID + 应用密钥，MD5 签名）、有道翻译（应用 ID + 应用密钥，v3 SHA-256 签名）、微软翻译（Azure Translator v3，订阅密钥 + Region）。
+  - **OpenAI 兼容大模型**：DeepSeek、Kimi（Moonshot）、OpenAI、自定义 OpenAI 兼容接口（可填自建 Base URL/模型/可选 Key）。
+- **密钥安全**：`secret.dat` 升级为多平台密钥映射，仍由 Windows DPAPI 加密；`settings.json` 只保存平台选择与非敏感配置，不保存任何明文密钥。每个平台可单独设置或清除 Key。
+- **配置辅助**：平台页提供「打开官网 / 获取 Key」跳转对应官方控制台；「测试翻译」使用当前选中平台与当前表单参数发起真实请求。
+- 其他功能不变：卡片配色可选且默认经典黑白、复制后自动收起卡片、托盘左键打开设置、BumpAPI 验签自动更新。
 
 ## v2.8.0 更新：卡片配色可选，默认恢复原版颜色
 
@@ -94,7 +106,7 @@
 
 ## 截图
 
-> 以下截图为 v2.8.0 默认「经典黑白」配色（蓝色 Logo 图标保留）；可在「设置 → 常规 → 外观 → 卡片配色」切换为「蓝色渐变」。
+> 以下截图为 v2.9.0 默认「经典黑白」配色（蓝色 Logo 图标保留）；可在「设置 → 常规 → 外观 → 卡片配色」切换为「蓝色渐变」。翻译页截图展示了新增的平台选择器与 MyMemory 免 Key 页面。
 
 | 划选后弹出 | 点击「翻译」 | 深色主题 |
 | --- | --- | --- |
@@ -116,15 +128,15 @@
 
 | 产物 | 大小 | SHA-256 |
 | --- | ---: | --- |
-| `SelectionCard_2.8.0_x64-setup.exe`（NSIS，推荐） | 2,118,501 字节 | `FF411A858B625B015AD9BB4C08954FFCE19454B0E1D5F3FCA2234D2714F4245E` |
-| `SelectionCard_2.8.0_x64_zh-CN.msi`（WiX MSI） | 3,198,976 字节 | `259C8ACE610B0D86906FE324B54F795CC41BC272A51B8AC2F8FF6F5A71F0F64A` |
-| `SelectionCard.exe`（绿色便携版） | 6,130,688 字节 | `27343B370F5694BD68EE1E2C95E65FEC902D38068EDA173AF3DC686CE77249D0` |
+| `SelectionCard_2.9.0_x64-setup.exe`（NSIS，推荐） | 2,152,227 字节 | `F8B6CA44FC317AF41DC805CCE559F911D7CA7881E886205D8BCD513DFC90FFFF` |
+| `SelectionCard_2.9.0_x64_zh-CN.msi`（WiX MSI） | 3,244,032 字节 | `C748B9B90C2AB74E480D5342426E400F6268304E3401F0872772D3102C74F7BD` |
+| `SelectionCard.exe`（绿色便携版） | 6,238,720 字节 | `48A5B5DE5E848CE158C1703706F052622FC4C55B7CA0BFD931C13052C99E3594` |
 
 - **NSIS**：默认按当前用户安装到 `%LOCALAPPDATA%\SelectionCard`，无需管理员权限；创建桌面与开始菜单快捷方式，注册卸载项 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\SelectionCard`。支持 `/S` 静默安装；卸载默认保留 `%APPDATA%\SelectionCard` 用户数据。缺少 WebView2 Runtime 时联网静默安装微软 Bootstrapper。
 - **MSI**：简体中文界面，按机器安装（`ALLUSERS=1`，需要管理员权限）；UpgradeCode `{DC96CD9C-FDC6-5D3A-B7F6-3FFFA66F5619}`（跨版本保持不变）。
 - **便携版**：单文件 exe，依赖 WebView2 Runtime；用户数据仍在 `%APPDATA%\SelectionCard`。
-- 三种分发同为 v2.8.0，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
-- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.8.0）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
+- 三种分发同为 v2.9.0，共用用户数据。安装包未做 Authenticode 代码签名（`NotSigned`），SmartScreen 可能提示未知发布者。
+- **升级建议**：v2.2.0 及更早版本的自动更新仍读取旧 `latest.json`（仓库与 Release 已同步到 2.9.0）；v2.3.0 起自动更新统一走 BumpAPI。便携版自动更新会安装 NSIS 版到已有安装目录或默认目录；MSI 安装版建议手动用 MSI 升级。
 - **源码构建**：Windows + Rust MSVC + Tauri CLI 2.x；`cd src-tauri` → `cargo tauri build --bundles nsis,msi --ci`。
 
 ## 使用
@@ -134,7 +146,7 @@
 3. 卡片动作：复制（成功后自动收起卡片）、翻译（流式逐字显示，可复制译文/重试；复制译文后也自动收起）、搜索、朗读；图钉固定；按住六点手柄拖动；`Esc` 关闭（即使固定）。
 4. 新取词会取消固定、清空手动位置并收起旧译文；长文按段流式追加。
 5. 托盘图标：左键单击/双击打开或前置设置窗口；右键菜单：设置…、检查更新…、暂停/恢复划词、以管理员身份重启、退出。
-6. 设置中心：常规（触发/UIA/**卡片配色（经典黑白/蓝色渐变）**/深浅主题/快捷键/搜索引擎/开机自启/黑名单）、动作（启用/隐藏/排序）、翻译（Key/接口/模型/目标语言/超时/术语表/缓存）、记录（收藏/复制/删除）、关于（数据目录/管理员重启/自动更新）。
+6. 设置中心：常规（触发/UIA/**卡片配色（经典黑白/蓝色渐变）**/深浅主题/快捷键/搜索引擎/开机自启/黑名单）、动作（启用/隐藏/排序）、翻译（**11 个内置平台选择器与独立配置页**：硅基流动默认、MyMemory、谷歌翻译、DeepL、百度翻译、有道翻译、微软翻译、DeepSeek、Kimi、OpenAI、自定义；各平台密钥/接口/模型/AppID 或 Region、目标语言、超时、术语表、缓存）、记录（收藏/复制/删除）、关于（数据目录/管理员重启/自动更新）。
 
 ## 数据目录与隐私
 
@@ -142,8 +154,8 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `settings.json` | 普通设置（接口、模型、超时、触发、阈值、黑名单、`prefer_uia`、主题、`card_color`（卡片配色：`mono`=经典黑白默认 / `blue`=蓝色渐变）、语言、搜索引擎、术语表、`translate_chunk_chars`（单次翻译字数上限，0=不限制）、`save_history`、三个快捷键、`auto_check_update`、动作及顺序、自启）。不含 API Key，也不包含更新接口地址 |
-| `secret.dat` | Windows DPAPI 加密的硅基流动 API Key（仅当前用户可解密） |
+| `settings.json` | 普通设置（`translate_provider` 当前翻译平台，默认 `siliconflow`；`provider_configs` 各平台 Base URL / 模型 / AppID 或 Region；`base_url`/`model` 为兼容旧版的硅基流动镜像字段；超时、触发、阈值、黑名单、`prefer_uia`、主题、`card_color`（`mono`=经典黑白默认 / `blue`=蓝色渐变）、语言、搜索引擎、术语表、`translate_chunk_chars`（单次翻译字数上限，0=不限制）、`save_history`、三个快捷键、`auto_check_update`、动作及顺序、自启）。不含任何 API Key，也不包含更新接口地址 |
+| `secret.dat` | Windows DPAPI 加密的多平台密钥映射（`provider -> API Key / App Secret`，仅当前用户可解密）。旧版单个硅基流动 Key 自动迁移到 `siliconflow` 条目 |
 | `history.json` | 本机翻译历史与收藏（明文 JSON，≤200 条） |
 | `updates/` | 自动更新下载的安装器（SHA-256 校验通过后保存） |
 
@@ -181,7 +193,7 @@ src-tauri/
   src/hook.rs       WH_MOUSE_LL + WH_KEYBOARD_LL + RegisterHotKey
   src/uia.rs        UI Automation TextPattern 取词
   src/selection.rs  Ctrl+C + 剪贴板取词/恢复
-  src/translate.rs  硅基流动 SSE 流式、缓存、术语表、长文分段
+  src/translate.rs  多平台翻译适配（OpenAI 兼容 SSE 流式、DeepL、百度 MD5、有道 SHA-256、Azure、MyMemory、Google 免费接口）、缓存、术语表、长文分段
   src/updater.rs    BumpAPI 检查 + ECDSA P-256 验签 + 下载 SHA-256 + 静默安装助手
   src/history.rs / settings.rs / main.rs
 scripts/dev/        开发自测脚本
@@ -194,8 +206,12 @@ scripts/dev/        开发自测脚本
 - **流式翻译**：`stream:true` SSE 解析 `choices[0].delta.content`，前端 14ms 打字机队列逐字显示；最终以完整返回值对齐。
 - **拖动/快捷键/既有能力**：沿用 v2.2.0 实现（拖动保存 `manual_pos`；快捷键在钩子线程消息循环中 `RegisterHotKey` 并可在保存后重注册）。
 
-## 已验证（v2.8.0 实测）
+## 已验证（v2.9.0 实测）
 
+- **多平台翻译（v2.9.0）**：v2.9.0 测试版 CDP 实测设置页渲染 11 个平台卡片，默认选中「硅基流动」并正确显示旧版迁移的密钥提示（不显示完整 Key）；真实调用硅基流动 `tencent/Hunyuan-MT-7B` 成功返回 `Simplicity is the ultimate sophistication. → 简单就是极致的精致。`，卡片流式路径正常。切换 MyMemory 后无需任何 Key，设置页「测试翻译」与卡片 `translate_text` 均真实返回译文；切换 DeepL/百度等页面时动态字段（密钥/AppID/Base URL/模型）按平台显隐。真实请求百度、有道使用测试凭据返回 `52003 UNAUTHORIZED USER` / `108` 等可读错误，未崩溃。
+- **多平台配置与密钥持久化（v2.9.0）**：测试副本中同时为 DeepSeek、DeepL、自定义、百度、有道、Azure 填写测试密钥并切换页面，草稿互不覆盖；保存后 `settings.json` 的 `translate_provider` 与各平台非敏感配置正确写入，所有测试密钥均未明文出现在 `secret.dat`（DPAPI 加密映射，470 字节）；单独清除 DeepL Key 不影响硅基流动/DeepSeek/百度等已保存 Key；切回硅基流动保存后卡片翻译继续成功。测试仅使用复制数据目录，未改动真实用户设置或上传测试密钥。
+- **旧版 Key 迁移（v2.9.0）**：复制真实旧版 `%APPDATA%\\SelectionCard` 后启动测试版，旧格式 `secret.dat` 成功解密迁移为 `siliconflow` 密钥，`translate_provider=siliconflow`、`providers.siliconflow.api_key_configured=true`，模型仍为 `tencent/Hunyuan-MT-7B`，无需重新填写 Key。
+- **单元测试（v2.9.0）**：`cargo test --lib` 7 项通过，新增 MD5 标准向量（空串 / `abc`）与 SHA-256 标准向量测试，确认百度 sign 与有道 v3 sign 的哈希实现正确。
 - **卡片配色可选（v2.8.0）**：v2.8.0 测试版 CDP 实测旧设置文件（无 `card_color`）加载后 `card_color=mono`、设置页加载 `settings-mono.css`、背景 `rgb(244,244,244)`、Logo 保持蓝渐变 `rgb(59,130,246)→rgb(29,78,216)`、主按钮黑底白字；卡片加载 `style-mono.css`、工具栏背景 `none`、图标文字 `rgb(68,68,68)`、卡片边框 `rgb(17,17,17)`。选择 `blue` 后设置页即时预览 `settings.css`（背景 `rgb(243,247,255)`、激活页签/主按钮为蓝色渐变白字），点击「保存并应用」后写入 `settings.json` 的 `card_color=blue`，卡片切换为 `style.css`（工具栏 `linear-gradient(rgb(59,130,246),rgb(29,78,216))`、白色图标文字）。再切回 `mono` 保存后两侧均恢复原版黑白灰。测试在复制数据目录进行，未改动真实用户设置。
 - **自动更新迁移（v2.8.0）**：安装版 v2.7.1 通过真实 BumpAPI 验签、下载并静默安装重启为 v2.8.0；旧设置文件缺少 `card_color` 时安装版默认加载经典黑白并保留原有其他设置。
 - **复制后自动关闭（v2.7.1）**：测试版通过 CDP 真实点击工具栏「复制」与面板「复制译文」两条路径：均调用 `copy_text` 成功后执行 `hide_card`；日志先出现面板展开尺寸再回到折叠尺寸 `398x78`，`card-hidden` 将面板重新收起、按钮文案复位。真实剪贴板测试后已恢复原内容；复制失败路径保留卡片并显示「复制失败」。
@@ -208,9 +224,9 @@ scripts/dev/        开发自测脚本
 - **设置页回归**：常规、动作、翻译、翻译高级、记录、关于六个页签均以 v2.5.1 新样式实机渲染并截图；保存、热键重载、翻译记录写入、关于页 BumpAPI 检查均正常；4 个动作行与 3 个颜色变量正常，无样式错位。
 - **应用图标**：v2.5.1 曾改为黑白线条版；v2.6.2 已恢复原版蓝色图标并重新打入 NSIS/MSI/便携版。
 - **翻译字数（真实 API）**：默认 `translate_chunk_chars=0`，提交 2,376 字符英文文本，日志 `chunks=1`、`max_tokens=5774`、`finish_reason=Some("stop")`；设置为 `600` 后 1,360 字符文本分为 3 段（594+594+169，每段 ≤ 600）并合并成功；`cargo test --lib` 3 项分段单元测试通过。
-- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.8.0`，`sha256=ff411a85…245e`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.7.1 返回 `has_update=true, latest_version=2.8.0`；查询 2.8.0 返回 `has_update=false`。
-- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.7.1 启动自动检查真实 BumpAPI，日志验签通过并发现 `latest=2.8.0`；`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,118,501 字节并校验 SHA-256 = `ff411a858b625b015ad9bb4c08954ffce19454b0e1d5f3fca2234d2714f4245e`；调用安装助手后旧进程退出，静默安装并重启为 v2.8.0，安装目录版本号验证通过。
-- **安装包**：NSIS 2,118,501 字节、MSI 3,198,976 字节、便携版 6,130,688 字节；`ProductVersion=2.8.0`；`msiexec /a` 解出 `selection-card.exe` 6,130,688 字节版本 2.8.0。
+- **BumpAPI 发布**：应用 `app_key=app_8f6933b6cc26a2f9b0c4a72c`；最新发布 `stable` / `windows-x64` / `2.9.0`，`sha256=f8b6ca44…ffff`，`is_latest=true`，`assets[0].url` 指向 Gitee Release 安装包。查询 2.8.0 返回 `has_update=true, latest_version=2.9.0`；查询 2.9.0 返回 `has_update=false`。
+- **BumpAPI 验签与自动更新（旧版 → 新版实测）**：安装版 v2.8.0 启动自动检查真实 BumpAPI，日志验签通过并发现 `latest=2.9.0`；`download_update` 从 BumpAPI 清单的 Gitee `download_url` 下载 2,152,227 字节并校验 SHA-256 = `f8b6ca44fc317af41dc805cce559f911d7ca7881e886205d8bcd513dfc90ffff`；调用安装助手后旧进程退出，静默安装并重启为 v2.9.0，安装目录版本号验证通过，旧配置与密钥迁移到多平台结构后默认仍为硅基流动且密钥已配置。
+- **安装包**：NSIS 2,152,227 字节、MSI 3,244,032 字节、便携版 6,238,720 字节；`ProductVersion=2.9.0`；`msiexec /a` 解出 `selection-card.exe` 6,238,720 字节版本 2.9.0。
 - **下载源可达性**：本机实测 GitHub Release 资产下载连接被重置，Gitee Release 镜像可直连下载；因此 BumpAPI 版本记录的 `download_url` 指向 Gitee 镜像（GitHub Release 仍同步上传）。客户端验签针对 BumpAPI 返回的 Gitee URL，随后仍校验同一 SHA-256。
 - **回归**：v2.4.0 的字数配置、v2.3.1 的 BumpAPI 验签/无更新隐藏按钮/移除接口地址，以及 v2.2 的流式逐字、拖动、快捷键保持沿用。
 

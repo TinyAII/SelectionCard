@@ -113,10 +113,6 @@ struct AppInfo {
 #[derive(Deserialize)]
 struct SettingsUpdate {
     #[serde(default)]
-    base_url: Option<String>,
-    #[serde(default)]
-    model: Option<String>,
-    #[serde(default)]
     timeout_secs: Option<u64>,
     #[serde(default)]
     trigger_drag: Option<bool>,
@@ -132,6 +128,19 @@ struct SettingsUpdate {
     theme: Option<String>,
     #[serde(default)]
     card_color: Option<String>,
+    #[serde(default)]
+    translate_provider: Option<String>,
+    #[serde(default)]
+    provider_configs: Option<std::collections::BTreeMap<String, settings::ProviderConfig>>,
+    /// 本次 api_key / clear_api_key 操作针对的平台（不填则使用 translate_provider 或当前平台）
+    #[serde(default)]
+    provider_id: Option<String>,
+    /// 一次保存中多个平台的密钥更新（provider -> 新密钥）
+    #[serde(default)]
+    provider_keys: Option<std::collections::BTreeMap<String, String>>,
+    /// 一次保存中需要清除密钥的平台 id 列表
+    #[serde(default)]
+    clear_provider_keys: Option<Vec<String>>,
     #[serde(default)]
     target_lang: Option<String>,
     #[serde(default)]
@@ -162,6 +171,10 @@ struct SettingsUpdate {
 
 #[derive(Deserialize)]
 struct TestTranslationRequest {
+    #[serde(default)]
+    provider: Option<String>,
+    #[serde(default)]
+    app_id: Option<String>,
     #[serde(default)]
     api_key: Option<String>,
     #[serde(default)]
@@ -366,7 +379,13 @@ async fn translate_text(
     let result = translate::translate_with_progress(&text, &progress, &delta).await?;
     let saved = settings::get();
     if saved.save_history {
-        if let Err(e) = history::add(&text, &result, &saved.target_lang, &saved.model) {
+        let cfg = settings::provider_config(&saved, &saved.translate_provider);
+        let model_label = if !cfg.model.trim().is_empty() {
+            cfg.model.trim().to_string()
+        } else {
+            settings::provider_name(&saved.translate_provider).to_string()
+        };
+        if let Err(e) = history::add(&text, &result, &saved.target_lang, &model_label) {
             debug_log(format!("history: add failed: {e}"));
         }
     }
@@ -430,6 +449,24 @@ fn get_update_status() -> Option<updater::UpdateStatus> {
 #[tauri::command]
 fn open_release_page() -> Result<(), String> {
     updater::open_release_page()
+}
+
+#[tauri::command]
+fn open_provider_url(provider: String) -> Result<(), String> {
+    let url = match provider.as_str() {
+        "siliconflow" => "https://cloud.siliconflow.cn/account/ak",
+        "deepseek" => "https://platform.deepseek.com/api_keys",
+        "moonshot" => "https://platform.moonshot.cn/console/api-keys",
+        "openai" => "https://platform.openai.com/api-keys",
+        "deepl" => "https://www.deepl.com/your-account",
+        "baidu" => "https://fanyi-api.baidu.com/choose",
+        "youdao" => "https://ai.youdao.com/",
+        "azure" => "https://portal.azure.com/",
+        "mymemory" => "https://mymemory.translated.net/",
+        "googlefree" => "https://translate.google.com/",
+        _ => return Err("该平台没有可打开的官方页面".to_string()),
+    };
+    open::that(url).map_err(|e| format!("打开浏览器失败：{e}"))
 }
 
 static SPEECH_CHILD: std::sync::OnceLock<Mutex<Option<std::process::Child>>> = std::sync::OnceLock::new();
@@ -511,8 +548,6 @@ fn save_settings(app: AppHandle, update: SettingsUpdate) -> Result<SettingsView,
             }
         };
     }
-    assign!(base_url);
-    assign!(model);
     assign!(timeout_secs);
     assign!(trigger_drag);
     assign!(trigger_double_click);
@@ -521,6 +556,23 @@ fn save_settings(app: AppHandle, update: SettingsUpdate) -> Result<SettingsView,
     assign!(prefer_uia);
     assign!(theme);
     assign!(card_color);
+    assign!(translate_provider);
+    if let Some(configs) = update.provider_configs {
+        s.provider_configs = configs;
+    }
+    if let Some(keys) = update.provider_keys {
+        for (id, key) in keys {
+            let key = key.trim();
+            if !key.is_empty() && settings::TRANSLATE_PROVIDERS.contains(&id.as_str()) {
+                s.keys.insert(id, key.to_string());
+            }
+        }
+    }
+    if let Some(ids) = update.clear_provider_keys {
+        for id in ids {
+            s.keys.remove(&id);
+        }
+    }
     assign!(target_lang);
     assign!(search_engine);
     assign!(glossary);
@@ -533,16 +585,18 @@ fn save_settings(app: AppHandle, update: SettingsUpdate) -> Result<SettingsView,
     assign!(actions);
     assign!(autostart);
 
+    let key_provider = update
+        .provider_id
+        .clone()
+        .unwrap_or_else(|| s.translate_provider.clone());
     if let Some(key) = update.api_key {
         let key = key.trim();
         if !key.is_empty() {
-            s.api_key = key.to_string();
-            s.key_from_env = false;
+            s.keys.insert(key_provider.clone(), key.to_string());
         }
     }
     if update.clear_api_key.unwrap_or(false) {
-        s.api_key.clear();
-        s.key_from_env = false;
+        s.keys.remove(&key_provider);
     }
 
     let saved = settings::persist(s)?;
@@ -571,7 +625,9 @@ async fn test_translation(req: TestTranslationRequest) -> Result<String, String>
         .unwrap_or_else(|| "Hello world, this is a selection card.".to_string());
     translate::translate_with(
         &text,
+        req.provider.as_deref(),
         req.api_key.as_deref(),
+        req.app_id.as_deref(),
         req.base_url.as_deref(),
         req.model.as_deref(),
         req.target_lang.as_deref(),
@@ -1225,6 +1281,7 @@ pub fn run() {
             install_downloaded_update,
             get_update_status,
             open_release_page,
+            open_provider_url,
             get_history,
             set_history_favorite,
             delete_history,

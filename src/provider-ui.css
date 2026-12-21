@@ -1,0 +1,115 @@
+/* 翻译平台选择器：经典黑白与蓝色渐变两套样式共用变量 */
+.provider-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.provider-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.provider-chip:hover {
+  background: var(--hover);
+  border-color: var(--muted);
+}
+
+.provider-chip:focus-visible {
+  outline: 1px solid var(--solid);
+  outline-offset: 2px;
+}
+
+.provider-chip.active {
+  background: var(--solid);
+  border-color: var(--solid);
+  color: var(--solid-ink);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+:root[data-color="blue"] .provider-chip.active {
+  background: var(--grad);
+  border-color: transparent;
+  box-shadow: var(--grad-shadow, 0 4px 12px rgba(37, 99, 235, 0.24));
+}
+
+.provider-chip .provider-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.provider-chip .provider-tag {
+  font-size: 10.5px;
+  line-height: 1.5;
+  opacity: 0.72;
+  letter-spacing: 0.02em;
+}
+
+.provider-chip.active .provider-tag {
+  opacity: 0.92;
+}
+
+.provider-current {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+}
+
+.provider-current .group-title {
+  margin-bottom: 0;
+}
+
+.provider-badge {
+  padding: 2px 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+:root[data-color="blue"] .provider-badge {
+  border-color: #bfd4f2;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.provider-current #btn-provider-site {
+  margin-left: auto;
+}
+
+.provider-desc {
+  margin: 0 0 14px;
+}
+
+.provider-warn {
+  color: var(--ink);
+  background: var(--soft);
+  border-left: 2px solid var(--solid);
+  border-radius: 4px;
+  padding: 8px 10px;
+  line-height: 1.7;
+}
+
+@media (max-width: 700px) {
+  .provider-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

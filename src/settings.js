@@ -44,6 +44,258 @@ function applyColorScheme(color) {
   else delete document.documentElement.dataset.color;
 }
 
+// ── 翻译平台元数据与独立配置状态 ──
+const PROVIDER_META = [
+  {
+    id: "siliconflow",
+    name: "硅基流动",
+    tag: "默认 · 免费混元",
+    desc: "原版默认平台：通过 SiliconFlow 的 OpenAI 兼容接口调用腾讯混元翻译模型 tencent/Hunyuan-MT-7B，支持流式逐字、术语表和长文分段。",
+    fields: ["key", "base_url", "model"],
+    keyLabel: "API Key",
+    keyPlaceholder: "sk-...（留空表示保持已保存的 Key 不变）",
+    basePlaceholder: "https://api.siliconflow.cn/v1",
+    modelPlaceholder: "tencent/Hunyuan-MT-7B",
+    site: true,
+  },
+  {
+    id: "mymemory",
+    name: "MyMemory",
+    tag: "免费 · 免 Key",
+    desc: "MyMemory 免费在线翻译接口，无需注册或 API Key，适合不想配置密钥的轻量使用；每日有免费额度，长文会自动分段。",
+    fields: [],
+    site: true,
+    note: "无需配置密钥，直接点击「测试翻译」即可使用。若提示今日免费额度已用完，请明天再试或切换其他平台。术语表仅对大模型平台生效。",
+  },
+  {
+    id: "googlefree",
+    name: "谷歌翻译",
+    tag: "免费 · 免 Key",
+    desc: "Google 翻译网页公共接口（client=gtx），无需 API Key；需要本机网络能够访问 translate.googleapis.com。",
+    fields: [],
+    site: true,
+    warn: true,
+    note: "国内网络环境可能无法连接 Google（会提示超时），此时请选择 MyMemory、硅基流动等其他平台。该公共接口不保证长期稳定，术语表不生效。",
+  },
+  {
+    id: "deepl",
+    name: "DeepL",
+    tag: "高质量翻译 API",
+    desc: "DeepL 官方文本翻译 API：免费版 Key（通常以 :fx 结尾）自动使用 api-free.deepl.com，专业版 Key 使用 api.deepl.com。",
+    fields: ["key"],
+    keyLabel: "DeepL Auth Key",
+    keyPlaceholder: "免费版 Key 通常以 :fx 结尾",
+    site: true,
+    note: "在 DeepL 官网注册并登录后，可在账户页面查看或创建 Auth Key；DeepL API 不支持术语表与逐字流式输出。",
+  },
+  {
+    id: "baidu",
+    name: "百度翻译",
+    tag: "通用文本翻译",
+    desc: "百度翻译开放平台通用文本翻译标准版 API（MD5 签名），需要 AppID 与应用密钥，标准版提供免费额度。",
+    fields: ["app_id", "key"],
+    appIdLabel: "AppID（应用 ID）",
+    appIdPlaceholder: "例如 20231221001912345",
+    keyLabel: "应用密钥（App Secret）",
+    keyPlaceholder: "填写百度翻译开放平台的应用密钥",
+    site: true,
+    note: "在百度翻译开放平台创建「通用文本翻译」应用后获取 AppID 与密钥；标准版每月有免费字符额度，超出后需在平台开通付费。术语表不生效。",
+  },
+  {
+    id: "youdao",
+    name: "有道翻译",
+    tag: "智云文本翻译 v3",
+    desc: "有道智云文本翻译 API v3（SHA-256 签名），需要应用 ID（appKey）与应用密钥（appSecret）。",
+    fields: ["app_id", "key"],
+    appIdLabel: "应用 ID（appKey）",
+    appIdPlaceholder: "填写有道智云应用的 appKey",
+    keyLabel: "应用密钥（appSecret）",
+    keyPlaceholder: "填写有道智云应用的 appSecret",
+    site: true,
+    note: "在有道智云控制台创建文本翻译应用后获取应用 ID 与应用密钥；新用户通常有免费体验额度，超出后按平台计费。术语表不生效。",
+  },
+  {
+    id: "azure",
+    name: "微软翻译",
+    tag: "Azure AI Translator",
+    desc: "Microsoft Azure AI Translator 文本翻译 v3，需要订阅密钥与资源区域（Region）。",
+    fields: ["app_id", "key"],
+    appIdLabel: "区域（Region，例如 eastasia）",
+    appIdPlaceholder: "eastasia",
+    keyLabel: "订阅密钥（Ocp-Apim-Subscription-Key）",
+    keyPlaceholder: "填写 Translator 资源的订阅密钥",
+    site: true,
+    note: "在 Azure 门户创建 Translator 资源，从「密钥和终结点」获取密钥与区域。Azure 按翻译字符数计费（有免费层额度），术语表不生效。",
+  },
+  {
+    id: "deepseek",
+    name: "DeepSeek",
+    tag: "OpenAI 兼容",
+    desc: "DeepSeek 官方 API，使用 OpenAI 兼容的 chat/completions 流式输出，支持术语表与长文分段。",
+    fields: ["key", "base_url", "model"],
+    keyLabel: "DeepSeek API Key",
+    basePlaceholder: "https://api.deepseek.com/v1",
+    modelPlaceholder: "deepseek-chat",
+    site: true,
+  },
+  {
+    id: "moonshot",
+    name: "Kimi (Moonshot)",
+    tag: "OpenAI 兼容",
+    desc: "Moonshot AI（Kimi）官方 API，OpenAI 兼容 chat/completions 流式输出，支持术语表与长文分段。",
+    fields: ["key", "base_url", "model"],
+    keyLabel: "Moonshot API Key",
+    basePlaceholder: "https://api.moonshot.cn/v1",
+    modelPlaceholder: "moonshot-v1-8k",
+    site: true,
+  },
+  {
+    id: "openai",
+    name: "OpenAI",
+    tag: "OpenAI 兼容",
+    desc: "OpenAI 官方 API（默认 gpt-4o-mini），使用 chat/completions 流式输出，支持术语表与长文分段。",
+    fields: ["key", "base_url", "model"],
+    keyLabel: "OpenAI API Key",
+    basePlaceholder: "https://api.openai.com/v1",
+    modelPlaceholder: "gpt-4o-mini",
+    site: true,
+  },
+  {
+    id: "custom",
+    name: "自定义",
+    tag: "OpenAI 兼容",
+    desc: "接入任意 OpenAI 兼容接口（自建 One API、vLLM、Ollama 网关等），支持自定义 Base URL、模型与可选密钥。",
+    fields: ["key", "base_url", "model"],
+    keyLabel: "API Key（可选）",
+    keyPlaceholder: "自建无鉴权服务可留空",
+    basePlaceholder: "http://127.0.0.1:3000/v1",
+    modelPlaceholder: "gpt-4o-mini",
+    keyOptional: true,
+    site: false,
+    note: "Base URL 填写到 /v1 层级（例如 http://127.0.0.1:3000/v1），程序会请求 {Base URL}/chat/completions；术语表与分段规则与硅基流动相同。",
+  },
+];
+const PROVIDER_BY_ID = Object.fromEntries(PROVIDER_META.map((p) => [p.id, p]));
+let activeProvider = "siliconflow";
+let providerState = {};
+
+function ensureProviderState(id) {
+  if (!providerState[id]) {
+    providerState[id] = {
+      base_url: "",
+      model: "",
+      app_id: "",
+      api_key_configured: false,
+      api_key_hint: "",
+      draftKey: "",
+      clearPending: false,
+    };
+  }
+  return providerState[id];
+}
+
+function syncActiveProviderForm() {
+  const st = ensureProviderState(activeProvider);
+  st.base_url = $("base_url").value.trim();
+  st.model = $("model").value.trim();
+  st.app_id = $("app_id").value.trim();
+  st.draftKey = $("api_key").value.trim();
+  st.clearPending = !!clearKeyPending;
+}
+
+function updateKeyUi() {
+  const meta = PROVIDER_BY_ID[activeProvider];
+  const st = ensureProviderState(activeProvider);
+  const hasSaved = !!st.api_key_configured;
+  $("btn-clear-key").disabled = !hasSaved || !!st.draftKey || !!st.clearPending;
+  $("btn-clear-key").textContent = "清除已保存的 Key";
+  let hint;
+  if (st.clearPending) {
+    hint = "点击「保存并应用」后将清除该平台已保存的 Key";
+  } else if (st.draftKey) {
+    hint = "保存后会用这里的新 Key 替换该平台旧 Key";
+  } else if (hasSaved) {
+    hint = `${st.api_key_hint || "已保存"}；留空表示不修改，输入新 Key 可替换`;
+  } else if (meta && meta.keyOptional) {
+    hint = "未配置（可选）";
+  } else if (meta && !meta.fields.includes("key")) {
+    hint = "该平台无需 API Key";
+  } else {
+    hint = "尚未配置 API Key";
+  }
+  $("key-hint").textContent = hint;
+}
+
+function renderProviderList() {
+  const list = $("provider-list");
+  list.innerHTML = "";
+  for (const meta of PROVIDER_META) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "provider-chip" + (meta.id === activeProvider ? " active" : "");
+    btn.dataset.provider = meta.id;
+    const configured = !!(providerState[meta.id] && providerState[meta.id].api_key_configured);
+    btn.title = meta.desc;
+    btn.innerHTML =
+      `<span class="provider-name">${escapeHtml(meta.name)}${configured ? " ✓" : ""}</span>` +
+      `<span class="provider-tag">${escapeHtml(meta.tag)}</span>`;
+    list.appendChild(btn);
+  }
+}
+
+function renderProviderPanel() {
+  const meta = PROVIDER_BY_ID[activeProvider] || PROVIDER_META[0];
+  const st = ensureProviderState(meta.id);
+  $("provider-title").textContent = meta.name;
+  $("provider-badge").textContent = meta.tag;
+  $("provider-desc").textContent = meta.desc;
+  $("btn-provider-site").classList.toggle("hidden", meta.site === false);
+  $("field-key").classList.toggle("hidden", !meta.fields.includes("key"));
+  $("field-app-id").classList.toggle("hidden", !meta.fields.includes("app_id"));
+  $("field-base-url").classList.toggle("hidden", !meta.fields.includes("base_url"));
+  $("field-model").classList.toggle("hidden", !meta.fields.includes("model"));
+  $("key-label").textContent = meta.keyLabel || "API Key";
+  $("api_key").placeholder = meta.keyPlaceholder || "留空表示保持已保存的 Key 不变";
+  $("app-id-label").textContent = meta.appIdLabel || "AppID（应用 ID）";
+  $("app_id").placeholder = meta.appIdPlaceholder || "填写平台控制台的 AppID / 区域";
+  $("base_url").placeholder = meta.basePlaceholder || "https://.../v1";
+  $("model").placeholder = meta.modelPlaceholder || "";
+  $("api_key").value = st.draftKey || "";
+  $("base_url").value = st.base_url || "";
+  $("model").value = st.model || "";
+  $("app_id").value = st.app_id || "";
+  clearKeyPending = !!st.clearPending;
+  updateKeyUi();
+  const note = $("provider-note");
+  note.textContent = meta.note || "";
+  note.className = "hint provider-note" + (meta.warn ? " provider-warn" : "") + (meta.note ? "" : " hidden");
+  $("test-status").className = "test-status";
+  $("test-status").textContent = `使用当前「${meta.name}」表单里的参数发起一次真实请求。`;
+}
+
+function selectProvider(id) {
+  if (!PROVIDER_BY_ID[id] || id === activeProvider) return;
+  syncActiveProviderForm();
+  activeProvider = id;
+  renderProviderList();
+  renderProviderPanel();
+  markDirty();
+}
+
+$("provider-list").addEventListener("click", (e) => {
+  const btn = e.target.closest ? e.target.closest("button[data-provider]") : null;
+  if (btn) selectProvider(btn.dataset.provider);
+});
+
+$("btn-provider-site").addEventListener("click", async () => {
+  try {
+    await invoke("open_provider_url", { provider: activeProvider });
+  } catch (e) {
+    $("test-status").className = "test-status err";
+    $("test-status").textContent = String(e);
+  }
+});
+
 function setSaveStatus(text, cls = "") {
   const el = $("save-status");
   el.textContent = text;
@@ -146,8 +398,6 @@ function populate(view) {
   $("blacklist").value = (view.blacklist || []).join("\n");
   $("prefer_uia").checked = view.prefer_uia !== false;
 
-  $("base_url").value = view.base_url || "";
-  $("model").value = view.model || "";
   $("target_lang").value = view.target_lang || "auto";
   $("timeout_secs").value = view.timeout_secs;
   $("glossary").value = (view.glossary || []).join("\n");
@@ -158,13 +408,24 @@ function populate(view) {
   $("hotkey_settings").value = view.hotkey_settings || "";
   $("auto_check_update").checked = view.auto_check_update !== false;
 
-  $("api_key").value = "";
+  providerState = {};
+  const providers = view.providers || {};
+  for (const meta of PROVIDER_META) {
+    const p = providers[meta.id] || {};
+    providerState[meta.id] = {
+      base_url: p.base_url || "",
+      model: p.model || "",
+      app_id: p.app_id || "",
+      api_key_configured: !!p.api_key_configured,
+      api_key_hint: p.api_key_hint || "",
+      draftKey: "",
+      clearPending: false,
+    };
+  }
+  activeProvider = PROVIDER_BY_ID[view.translate_provider] ? view.translate_provider : "siliconflow";
   clearKeyPending = false;
-  $("btn-clear-key").disabled = !view.api_key_configured;
-  $("btn-clear-key").textContent = "清除已保存的 Key";
-  $("key-hint").textContent = view.api_key_configured
-    ? `${view.api_key_hint}；留空表示不修改，输入新 Key 可替换`
-    : "尚未配置 API Key";
+  renderProviderList();
+  renderProviderPanel();
 
   actionState = (view.actions || []).map((a) => ({ id: a.id, enabled: !!a.enabled }));
   renderActions();
@@ -176,9 +437,23 @@ function markDirty() {
 
 // ── 收集表单 ──
 function collectUpdate() {
+  syncActiveProviderForm();
+  const providerConfigs = {};
+  const providerKeys = {};
+  const clearProviderKeys = [];
+  for (const meta of PROVIDER_META) {
+    const st = ensureProviderState(meta.id);
+    providerConfigs[meta.id] = {
+      base_url: st.base_url || "",
+      model: st.model || "",
+      app_id: st.app_id || "",
+    };
+    if (st.draftKey) providerKeys[meta.id] = st.draftKey;
+    if (st.clearPending) clearProviderKeys.push(meta.id);
+  }
   const update = {
-    base_url: $("base_url").value,
-    model: $("model").value,
+    translate_provider: activeProvider,
+    provider_configs: providerConfigs,
     timeout_secs: Number($("timeout_secs").value) || 30,
     trigger_drag: $("trigger_drag").checked,
     trigger_double_click: $("trigger_double_click").checked,
@@ -205,9 +480,8 @@ function collectUpdate() {
     actions: actionState.map((a) => ({ id: a.id, enabled: !!a.enabled })),
     autostart: $("autostart").checked,
   };
-  const key = $("api_key").value.trim();
-  if (key) update.api_key = key;
-  if (clearKeyPending) update.clear_api_key = true;
+  if (Object.keys(providerKeys).length) update.provider_keys = providerKeys;
+  if (clearProviderKeys.length) update.clear_provider_keys = clearProviderKeys;
   return update;
 }
 
@@ -240,22 +514,38 @@ $("card_color").addEventListener("change", () => {
 });
 
 $("api_key").addEventListener("input", () => {
-  if ($("api_key").value.trim()) {
-    clearKeyPending = false;
-    $("btn-clear-key").disabled = true;
-    $("key-hint").textContent = "保存后会用这里的新 Key 替换旧 Key";
-  } else if (!clearKeyPending) {
-    $("btn-clear-key").disabled = false;
-  }
+  const st = ensureProviderState(activeProvider);
+  st.draftKey = $("api_key").value.trim();
+  if (st.draftKey) st.clearPending = false;
+  clearKeyPending = !!st.clearPending;
+  updateKeyUi();
+  markDirty();
 });
 
 $("btn-clear-key").addEventListener("click", () => {
   if ($("btn-clear-key").disabled) return;
-  $("api_key").value = "";
+  const st = ensureProviderState(activeProvider);
+  st.draftKey = "";
+  st.clearPending = true;
   clearKeyPending = true;
-  $("btn-clear-key").disabled = true;
-  $("key-hint").textContent = "点击「保存并应用」后将清除已保存的 Key";
+  $("api_key").value = "";
+  updateKeyUi();
   markDirty();
+});
+
+$("base_url").addEventListener("input", () => {
+  const st = ensureProviderState(activeProvider);
+  st.base_url = $("base_url").value.trim();
+});
+
+$("model").addEventListener("input", () => {
+  const st = ensureProviderState(activeProvider);
+  st.model = $("model").value.trim();
+});
+
+$("app_id").addEventListener("input", () => {
+  const st = ensureProviderState(activeProvider);
+  st.app_id = $("app_id").value.trim();
 });
 
 // ── 测试翻译 ──
@@ -266,10 +556,14 @@ $("btn-test").addEventListener("click", async () => {
   status.className = "test-status";
   status.textContent = "请求中，请稍候…";
   try {
+    syncActiveProviderForm();
+    const meta = PROVIDER_BY_ID[activeProvider] || PROVIDER_META[0];
     const req = {
+      provider: activeProvider,
       api_key: $("api_key").value.trim() || null,
-      base_url: $("base_url").value.trim(),
-      model: $("model").value.trim(),
+      app_id: meta.fields.includes("app_id") ? $("app_id").value.trim() || null : null,
+      base_url: meta.fields.includes("base_url") ? $("base_url").value.trim() || null : null,
+      model: meta.fields.includes("model") ? $("model").value.trim() || null : null,
       target_lang: $("target_lang").value,
       text: $("test_text").value,
     };

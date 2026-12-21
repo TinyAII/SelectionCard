@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>划词卡片 · 设置</title>
     <link id="settings-theme-css" rel="stylesheet" href="settings-mono.css" />
+    <link rel="stylesheet" href="provider-ui.css" />
   </head>
   <body>
     <div class="layout">
@@ -140,26 +141,46 @@
           <!-- 翻译 -->
           <section class="pane" id="pane-translate">
             <h2>翻译</h2>
-            <p class="lead">通过硅基流动（SiliconFlow）的 OpenAI 兼容接口调用腾讯混元翻译模型。</p>
+            <p class="lead" id="provider-lead">默认使用原先免费的硅基流动混元翻译；已内置多个翻译平台，点击下方平台即可切换到对应的配置页面，各平台的配置与密钥独立保存。</p>
 
             <div class="group">
-              <div class="group-title">模型服务</div>
-              <label class="field">
-                <span>API Key</span>
+              <div class="group-title">翻译平台（内置 11 个，可多选切换）</div>
+              <div id="provider-list" class="provider-grid"></div>
+              <div class="hint" style="margin-top: 12px;">默认「硅基流动」为原版免费混元翻译（需在硅基流动申请 API Key）。不想配置 Key 可直接选择「MyMemory」；其余平台按对应官方接口填写 AppID / 密钥 / 区域等，切换平台不会丢失其他平台已填写的配置。</div>
+            </div>
+
+            <div class="group" id="provider-panel">
+              <div class="provider-current">
+                <div class="group-title" id="provider-title">硅基流动</div>
+                <span class="provider-badge" id="provider-badge">默认 · 免费</span>
+                <button type="button" class="btn ghost small" id="btn-provider-site">打开官网 / 获取 Key</button>
+              </div>
+              <div class="hint provider-desc" id="provider-desc"></div>
+              <label class="field" id="field-key">
+                <span id="key-label">API Key</span>
                 <div class="key-row">
                   <input type="password" id="api_key" autocomplete="off" placeholder="留空表示保持已保存的 Key 不变" />
                   <button type="button" class="btn ghost small" id="btn-clear-key">清除已保存的 Key</button>
                 </div>
                 <div class="hint" id="key-hint">尚未配置</div>
               </label>
-              <label class="field">
+              <label class="field" id="field-app-id">
+                <span id="app-id-label">AppID（应用 ID）</span>
+                <input type="text" id="app_id" autocomplete="off" placeholder="填写平台控制台的应用 ID / 区域" spellcheck="false" />
+              </label>
+              <label class="field" id="field-base-url">
                 <span>接口地址（OpenAI 兼容 Base URL）</span>
                 <input type="text" id="base_url" placeholder="https://api.siliconflow.cn/v1" spellcheck="false" />
               </label>
-              <label class="field">
+              <label class="field" id="field-model">
                 <span>模型</span>
                 <input type="text" id="model" placeholder="tencent/Hunyuan-MT-7B" spellcheck="false" />
               </label>
+              <div class="hint" id="provider-note"></div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">通用设置</div>
               <label class="field inline">
                 <span>目标语言</span>
                 <select id="target_lang">
@@ -178,7 +199,7 @@
                 <span>请求超时</span>
                 <div class="input-unit"><input type="number" id="timeout_secs" min="5" max="180" step="1" /><span>秒</span></div>
               </label>
-              <div class="hint">API Key 使用 Windows DPAPI 加密后保存在本机数据目录，不写入源码或明文配置；「测试翻译」不会修改已保存的设置。</div>
+              <div class="hint">各平台密钥使用 Windows DPAPI 加密后保存在本机数据目录（secret.dat），不写入源码、settings.json 或明文配置；「测试翻译」不会修改已保存的设置。</div>
             </div>
 
             <div class="group">

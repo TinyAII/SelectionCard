@@ -6,6 +6,7 @@
 //! - 可用环境变量 `SELECTION_CARD_DATA_DIR` 覆盖数据目录（测试用）
 //! - 环境变量 `SILICONFLOW_API_KEY` / `SILICONFLOW_MODEL` 可临时覆盖密钥/模型
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{OnceLock, RwLock};
 
@@ -15,6 +16,20 @@ pub const DEFAULT_BASE_URL: &str = "https://api.siliconflow.cn/v1";
 pub const DEFAULT_MODEL: &str = "tencent/Hunyuan-MT-7B";
 pub const DEFAULT_TIMEOUT_SECS: u64 = 30;
 pub const KNOWN_ACTIONS: [&str; 4] = ["copy", "translate", "search", "speak"];
+/// 内置翻译平台（siliconflow 为原先的免费混元翻译，保持默认）
+pub const TRANSLATE_PROVIDERS: [&str; 11] = [
+    "siliconflow",
+    "deepseek",
+    "moonshot",
+    "openai",
+    "custom",
+    "deepl",
+    "baidu",
+    "youdao",
+    "azure",
+    "mymemory",
+    "googlefree",
+];
 pub const THEMES: [&str; 3] = ["system", "light", "dark"];
 /// 卡片/设置页配色：mono = 经典黑白（默认），blue = 蓝色渐变
 pub const CARD_COLORS: [&str; 2] = ["mono", "blue"];
@@ -27,16 +42,68 @@ pub struct ActionSetting {
     pub enabled: bool,
 }
 
+/// 单个翻译平台的非敏感配置（密钥另外保存在 DPAPI 加密的 secret.dat 中）
+#[derive(Debug, Clone, Serialize, Deserialize, Default, PartialEq, Eq)]
+#[serde(default)]
+pub struct ProviderConfig {
+    pub base_url: String,
+    pub model: String,
+    /// 百度/有道的 AppID(应用 ID)，Azure 的区域 Region，其余平台为空
+    pub app_id: String,
+}
+
+pub fn default_provider_config(id: &str) -> ProviderConfig {
+    let (base_url, model) = match id {
+        "siliconflow" => (DEFAULT_BASE_URL, DEFAULT_MODEL),
+        "deepseek" => ("https://api.deepseek.com/v1", "deepseek-chat"),
+        "moonshot" => ("https://api.moonshot.cn/v1", "moonshot-v1-8k"),
+        "openai" => ("https://api.openai.com/v1", "gpt-4o-mini"),
+        "custom" => ("", "gpt-4o-mini"),
+        _ => ("", ""),
+    };
+    ProviderConfig {
+        base_url: base_url.to_string(),
+        model: model.to_string(),
+        app_id: String::new(),
+    }
+}
+
+pub fn provider_name(id: &str) -> &'static str {
+    match id {
+        "siliconflow" => "硅基流动",
+        "deepseek" => "DeepSeek",
+        "moonshot" => "Kimi (Moonshot)",
+        "openai" => "OpenAI",
+        "custom" => "自定义 OpenAI 兼容",
+        "deepl" => "DeepL",
+        "baidu" => "百度翻译",
+        "youdao" => "有道翻译",
+        "azure" => "微软翻译",
+        "mymemory" => "MyMemory",
+        "googlefree" => "谷歌翻译",
+        _ => "翻译平台",
+    }
+}
+
+/// 平台是否需要密钥（自定义 OpenAI 兼容允许自建无鉴权服务，不强制）
+pub fn provider_requires_key(id: &str) -> bool {
+    matches!(
+        id,
+        "siliconflow" | "deepseek" | "moonshot" | "openai" | "deepl" | "baidu" | "youdao" | "azure"
+    )
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    /// 绝不直接序列化进 settings.json
+    /// 各平台密钥（内存中明文，落盘前经 DPAPI 加密）；绝不直接序列化进 settings.json
     #[serde(skip)]
-    pub api_key: String,
-    /// 当前密钥是否来自环境变量（来自环境变量时不写回 secret.dat）
+    pub keys: BTreeMap<String, String>,
+    /// 环境变量 SILICONFLOW_API_KEY 临时覆盖（不写回 secret.dat）
     #[serde(skip)]
-    pub key_from_env: bool,
+    pub env_siliconflow_key: Option<String>,
 
+    /// 旧版单平台字段：保留用于迁移与向后兼容，始终镜像 siliconflow 配置
     pub base_url: String,
     pub model: String,
     pub timeout_secs: u64,
@@ -51,6 +118,10 @@ pub struct Settings {
     pub theme: String,
     /// 卡片配色：mono（经典黑白，默认）/ blue（蓝色渐变）
     pub card_color: String,
+    /// 当前使用的翻译平台（默认 siliconflow，即原先的免费混元翻译）
+    pub translate_provider: String,
+    /// 各内置平台的非敏感配置（接口地址、模型、AppID/Region）
+    pub provider_configs: BTreeMap<String, ProviderConfig>,
     pub target_lang: String,
     pub search_engine: String,
     /// 术语表：每行一条“原文=译文”或“原文=>译文”
@@ -84,8 +155,8 @@ fn default_actions() -> Vec<ActionSetting> {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            api_key: String::new(),
-            key_from_env: false,
+            keys: BTreeMap::new(),
+            env_siliconflow_key: None,
             base_url: DEFAULT_BASE_URL.to_string(),
             model: DEFAULT_MODEL.to_string(),
             timeout_secs: DEFAULT_TIMEOUT_SECS,
@@ -96,6 +167,8 @@ impl Default for Settings {
             prefer_uia: true,
             theme: "system".to_string(),
             card_color: "mono".to_string(),
+            translate_provider: "siliconflow".to_string(),
+            provider_configs: BTreeMap::new(),
             target_lang: "auto".to_string(),
             search_engine: "bing".to_string(),
             glossary: Vec::new(),
@@ -111,6 +184,15 @@ impl Default for Settings {
     }
 }
 
+#[derive(Debug, Clone, Serialize)]
+pub struct ProviderView {
+    pub base_url: String,
+    pub model: String,
+    pub app_id: String,
+    pub api_key_configured: bool,
+    pub api_key_hint: String,
+}
+
 /// 返回给前端的设置视图：不包含完整 API Key
 #[derive(Debug, Clone, Serialize)]
 pub struct SettingsView {
@@ -124,6 +206,8 @@ pub struct SettingsView {
     pub prefer_uia: bool,
     pub theme: String,
     pub card_color: String,
+    pub translate_provider: String,
+    pub providers: BTreeMap<String, ProviderView>,
     pub target_lang: String,
     pub search_engine: String,
     pub glossary: Vec<String>,
@@ -168,24 +252,79 @@ pub fn data_dir() -> PathBuf {
         .join(".selection-card")
 }
 
+/// 读取指定平台的密钥（硅基流动支持环境变量临时覆盖）
+pub fn key_for(s: &Settings, provider: &str) -> String {
+    if provider == "siliconflow" {
+        if let Some(key) = s.env_siliconflow_key.as_ref() {
+            if !key.trim().is_empty() {
+                return key.trim().to_string();
+            }
+        }
+    }
+    s.keys.get(provider).map(|k| k.trim().to_string()).unwrap_or_default()
+}
+
+/// 读取指定平台配置；未保存过时返回内置默认值
+pub fn provider_config(s: &Settings, provider: &str) -> ProviderConfig {
+    let mut cfg = s
+        .provider_configs
+        .get(provider)
+        .cloned()
+        .unwrap_or_else(|| default_provider_config(provider));
+    if provider == "siliconflow" {
+        // 兼容直接修改旧版 base_url/model 的调用方
+        if cfg.base_url.trim().is_empty() && !s.base_url.trim().is_empty() {
+            cfg.base_url = s.base_url.clone();
+        }
+        if cfg.model.trim().is_empty() && !s.model.trim().is_empty() {
+            cfg.model = s.model.clone();
+        }
+    }
+    cfg
+}
+
+fn key_hint(key: &str) -> String {
+    let key = key.trim();
+    if key.is_empty() {
+        return String::new();
+    }
+    let tail: String = key
+        .chars()
+        .rev()
+        .take(4)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+        .collect();
+    format!("已保存（尾号 {tail}）")
+}
+
 pub fn view(s: &Settings) -> SettingsView {
-    let key = s.api_key.trim();
-    let hint = if key.is_empty() {
-        String::new()
+    let mut providers = BTreeMap::new();
+    for id in TRANSLATE_PROVIDERS {
+        let cfg = provider_config(s, id);
+        let key = key_for(s, id);
+        providers.insert(
+            id.to_string(),
+            ProviderView {
+                base_url: cfg.base_url,
+                model: cfg.model,
+                app_id: cfg.app_id,
+                api_key_configured: !key.is_empty(),
+                api_key_hint: key_hint(&key),
+            },
+        );
+    }
+    let active = if TRANSLATE_PROVIDERS.contains(&s.translate_provider.as_str()) {
+        s.translate_provider.as_str()
     } else {
-        let tail: String = key
-            .chars()
-            .rev()
-            .take(4)
-            .collect::<Vec<_>>()
-            .into_iter()
-            .rev()
-            .collect();
-        format!("已保存（尾号 {tail}）")
+        "siliconflow"
     };
+    let active_cfg = provider_config(s, active);
+    let active_key = key_for(s, active);
     SettingsView {
-        base_url: s.base_url.clone(),
-        model: s.model.clone(),
+        base_url: active_cfg.base_url.clone(),
+        model: active_cfg.model.clone(),
         timeout_secs: s.timeout_secs,
         trigger_drag: s.trigger_drag,
         trigger_double_click: s.trigger_double_click,
@@ -194,6 +333,8 @@ pub fn view(s: &Settings) -> SettingsView {
         prefer_uia: s.prefer_uia,
         theme: s.theme.clone(),
         card_color: s.card_color.clone(),
+        translate_provider: active.to_string(),
+        providers,
         target_lang: s.target_lang.clone(),
         search_engine: s.search_engine.clone(),
         glossary: s.glossary.clone(),
@@ -205,21 +346,60 @@ pub fn view(s: &Settings) -> SettingsView {
         auto_check_update: s.auto_check_update,
         actions: s.actions.clone(),
         autostart: s.autostart,
-        api_key_configured: !key.is_empty(),
-        api_key_hint: hint,
+        api_key_configured: !active_key.is_empty(),
+        api_key_hint: key_hint(&active_key),
         data_dir: data_dir().to_string_lossy().to_string(),
     }
 }
 
 fn normalize(s: &mut Settings) {
-    s.api_key = s.api_key.trim().to_string();
-    s.base_url = s.base_url.trim().trim_end_matches('/').to_string();
-    if s.base_url.is_empty() {
-        s.base_url = DEFAULT_BASE_URL.to_string();
+    s.keys.retain(|id, key| {
+        let key = key.trim();
+        !key.is_empty() && TRANSLATE_PROVIDERS.contains(&id.as_str())
+    });
+    for key in s.keys.values_mut() {
+        *key = key.trim().to_string();
     }
-    s.model = s.model.trim().to_string();
-    if s.model.is_empty() {
-        s.model = DEFAULT_MODEL.to_string();
+    if s.translate_provider.trim().is_empty() {
+        s.translate_provider = "siliconflow".to_string();
+    } else {
+        s.translate_provider = s.translate_provider.trim().to_string();
+    }
+    if !TRANSLATE_PROVIDERS.contains(&s.translate_provider.as_str()) {
+        s.translate_provider = "siliconflow".to_string();
+    }
+
+    // 旧版单平台字段迁移为 siliconflow 的平台配置
+    let legacy_base = s.base_url.trim().trim_end_matches('/').to_string();
+    let legacy_model = s.model.trim().to_string();
+    s.provider_configs.retain(|id, _| TRANSLATE_PROVIDERS.contains(&id.as_str()));
+    let sf = s
+        .provider_configs
+        .entry("siliconflow".to_string())
+        .or_insert_with(|| ProviderConfig {
+            base_url: if legacy_base.is_empty() { DEFAULT_BASE_URL.to_string() } else { legacy_base.clone() },
+            model: if legacy_model.is_empty() { DEFAULT_MODEL.to_string() } else { legacy_model.clone() },
+            app_id: String::new(),
+        });
+    let _ = sf;
+    for id in TRANSLATE_PROVIDERS {
+        if let Some(cfg) = s.provider_configs.get_mut(id) {
+            let def = default_provider_config(id);
+            cfg.base_url = cfg.base_url.trim().trim_end_matches('/').to_string();
+            cfg.model = cfg.model.trim().to_string();
+            cfg.app_id = cfg.app_id.trim().to_string();
+            if cfg.base_url.is_empty() && id != "custom" {
+                cfg.base_url = def.base_url;
+            }
+            if cfg.model.is_empty() {
+                cfg.model = def.model;
+            }
+        }
+    }
+    // 保持旧字段与 siliconflow 配置一致（历史版本/测试仍可读取）
+    if let Some(sf) = s.provider_configs.get("siliconflow") {
+        s.base_url = sf.base_url.clone();
+        s.model = sf.model.clone();
     }
     s.timeout_secs = s.timeout_secs.clamp(5, 180);
     s.min_drag_px = s.min_drag_px.clamp(2, 40);
@@ -289,34 +469,49 @@ fn write_settings_file(s: &Settings) -> Result<(), String> {
 }
 
 fn write_secret(s: &Settings) -> Result<(), String> {
-    if s.key_from_env {
-        return Ok(());
-    }
     let dir = data_dir();
     std::fs::create_dir_all(&dir).map_err(|e| format!("创建数据目录失败：{e}"))?;
     let path = dir.join("secret.dat");
-    if s.api_key.is_empty() {
+    if s.keys.is_empty() {
         let _ = std::fs::remove_file(path);
         return Ok(());
     }
-    let cipher = dpapi::protect(s.api_key.as_bytes())?;
+    let payload = serde_json::to_vec(&s.keys).map_err(|e| format!("序列化密钥失败：{e}"))?;
+    let cipher = dpapi::protect(&payload)?;
     std::fs::write(&path, cipher).map_err(|e| format!("写入加密密钥失败：{e}"))
 }
 
-fn read_secret() -> Option<String> {
+fn read_secrets() -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
     let path = data_dir().join("secret.dat");
-    let cipher = std::fs::read(path).ok()?;
+    let Ok(cipher) = std::fs::read(path) else {
+        return out;
+    };
     if cipher.is_empty() {
-        return None;
+        return out;
     }
     match dpapi::unprotect(&cipher) {
-        Ok(key) if !key.trim().is_empty() => Some(key),
-        Ok(_) => None,
+        Ok(plain) => {
+            // 新格式：JSON map（provider -> key）；旧格式：单个明文硅基流动 Key
+            if let Ok(map) = serde_json::from_str::<BTreeMap<String, String>>(&plain) {
+                for (id, key) in map {
+                    let key = key.trim().to_string();
+                    if !key.is_empty() && TRANSLATE_PROVIDERS.contains(&id.as_str()) {
+                        out.insert(id, key);
+                    }
+                }
+            } else {
+                let key = plain.trim().to_string();
+                if !key.is_empty() {
+                    out.insert("siliconflow".to_string(), key);
+                }
+            }
+        }
         Err(e) => {
             crate::debug_log(format!("settings: secret.dat 解密失败：{e}"));
-            None
         }
     }
+    out
 }
 
 /// v1 旧配置结构，仅用于迁移
@@ -398,13 +593,11 @@ pub fn init() -> Settings {
         Settings::default()
     };
 
-    // 1. 加密存储的密钥
-    if let Some(key) = read_secret() {
-        s.api_key = key;
-    }
+    // 1. 加密存储的密钥（支持旧版单 Key 与新版本多平台密钥 map）
+    s.keys = read_secrets();
 
     // 2. 从 v1 的 config.json 迁移
-    if s.api_key.is_empty() {
+    if !s.keys.contains_key("siliconflow") {
         for path in legacy_candidates() {
             if !path.is_file() {
                 continue;
@@ -419,7 +612,7 @@ pub fn init() -> Settings {
                 continue;
             }
             crate::debug_log(format!("settings: 迁移旧配置 {}", path.display()));
-            s.api_key = legacy.api_key.trim().to_string();
+            s.keys.insert("siliconflow".to_string(), legacy.api_key.trim().to_string());
             if !existed {
                 if !legacy.base_url.trim().is_empty() {
                     s.base_url = legacy.base_url.trim().to_string();
@@ -430,6 +623,14 @@ pub fn init() -> Settings {
                 if legacy.timeout_secs > 0 {
                     s.timeout_secs = legacy.timeout_secs;
                 }
+                let mut cfg = default_provider_config("siliconflow");
+                if !s.base_url.trim().is_empty() {
+                    cfg.base_url = s.base_url.clone();
+                }
+                if !s.model.trim().is_empty() {
+                    cfg.model = s.model.clone();
+                }
+                s.provider_configs.insert("siliconflow".to_string(), cfg);
             }
             normalize(&mut s);
             if let Err(e) = write_settings_file(&s).and_then(|_| write_secret(&s)) {
@@ -445,13 +646,17 @@ pub fn init() -> Settings {
     if let Ok(key) = std::env::var("SILICONFLOW_API_KEY") {
         let key = key.trim();
         if !key.is_empty() {
-            s.api_key = key.to_string();
-            s.key_from_env = true;
+            s.env_siliconflow_key = Some(key.to_string());
         }
     }
     if let Ok(model) = std::env::var("SILICONFLOW_MODEL") {
         let model = model.trim();
         if !model.is_empty() {
+            let cfg = s
+                .provider_configs
+                .entry("siliconflow".to_string())
+                .or_insert_with(|| default_provider_config("siliconflow"));
+            cfg.model = model.to_string();
             s.model = model.to_string();
         }
     }

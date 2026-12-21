@@ -1,14 +1,13 @@
-//! 翻译：硅基流动（SiliconFlow）OpenAI 兼容接口，腾讯混元翻译模型 tencent/Hunyuan-MT-7B。
-//! v2.1 增强：内存 LRU 缓存、术语表、长文自动分段（带进度回调）。
-//! Prompt 基础模板来自 Hunyuan-MT 官方模型卡：含中文用中文模板，否则用英文模板。
+//! 多平台翻译：默认硅基流动（SiliconFlow）混元翻译，另内置 OpenAI 兼容大模型、
+//! DeepL、百度、有道、微软、MyMemory、谷歌免费接口等适配器。
+//! 统一提供内存 LRU 缓存、术语表（大模型平台）、长文自动分段与进度回调。
 
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
-const DEFAULT_BASE_URL: &str = "https://api.siliconflow.cn/v1";
-const DEFAULT_MODEL: &str = "tencent/Hunyuan-MT-7B";
 const DEFAULT_TIMEOUT_SECS: u64 = 30;
 /// 预留的最小输出预算；实际请求会按输入长度动态提高，避免长译文被 2048 tokens 截断
 const MIN_OUTPUT_TOKENS: u32 = 2048;
@@ -345,7 +344,9 @@ fn append_notes(mut text: String, hit_length_limit: bool) -> String {
 }
 
 struct Params {
+    provider: String,
     api_key: String,
+    app_id: String,
     base_url: String,
     model: String,
     target_lang: String,
@@ -354,34 +355,64 @@ struct Params {
     chunk_chars: usize,
 }
 
+fn pick(over: Option<&str>, fallback: &str) -> String {
+    match over {
+        Some(v) if !v.trim().is_empty() => v.trim().to_string(),
+        _ => fallback.trim().to_string(),
+    }
+}
+
 fn resolve_params(
+    provider_override: Option<&str>,
     api_key_override: Option<&str>,
+    app_id_override: Option<&str>,
     base_url_override: Option<&str>,
     model_override: Option<&str>,
     target_override: Option<&str>,
 ) -> Result<Params, String> {
     let saved = crate::settings::get();
-    let pick = |over: Option<&str>, fallback: &str| -> String {
-        match over {
-            Some(v) if !v.trim().is_empty() => v.trim().to_string(),
-            _ => fallback.trim().to_string(),
-        }
+    let provider = match provider_override {
+        Some(v) if !v.trim().is_empty() => v.trim().to_string(),
+        _ => saved.translate_provider.clone(),
     };
-    let api_key = pick(api_key_override, &saved.api_key);
-    if api_key.is_empty() {
-        return Err(
-            "未配置翻译 API Key：请在「设置 → 翻译」中填写，或设置环境变量 SILICONFLOW_API_KEY"
-                .into(),
-        );
-    }
-    let base_url = pick(base_url_override, &saved.base_url);
-    let base_url = if base_url.is_empty() {
-        DEFAULT_BASE_URL.to_string()
+    let provider = if crate::settings::TRANSLATE_PROVIDERS.contains(&provider.as_str()) {
+        provider
     } else {
-        base_url.trim_end_matches('/').to_string()
+        "siliconflow".to_string()
     };
-    let model = pick(model_override, &saved.model);
-    let model = if model.is_empty() { DEFAULT_MODEL.to_string() } else { model };
+    let name = crate::settings::provider_name(&provider);
+    let cfg = crate::settings::provider_config(&saved, &provider);
+    let saved_key = crate::settings::key_for(&saved, &provider);
+    let api_key = pick(api_key_override, &saved_key);
+    if crate::settings::provider_requires_key(&provider) && api_key.is_empty() {
+        let hint = if provider == "siliconflow" {
+            "（也可设置环境变量 SILICONFLOW_API_KEY）"
+        } else {
+            ""
+        };
+        return Err(format!(
+            "未配置{name}的密钥：请在「设置 → 翻译 → {name}」中填写{hint}"
+        ));
+    }
+    let app_id = pick(app_id_override, &cfg.app_id);
+    if matches!(provider.as_str(), "baidu" | "youdao") && app_id.is_empty() {
+        return Err(format!(
+            "未配置{name}的 AppID / 应用 ID：请在「设置 → 翻译 → {name}」中填写"
+        ));
+    }
+    let mut base_url = pick(base_url_override, &cfg.base_url)
+        .trim_end_matches('/')
+        .to_string();
+    if provider == "custom" && base_url.is_empty() {
+        return Err("自定义平台需要填写 OpenAI 兼容接口地址（Base URL）".into());
+    }
+    if base_url.is_empty() && matches!(provider.as_str(), "siliconflow" | "deepseek" | "moonshot" | "openai") {
+        base_url = crate::settings::default_provider_config(&provider).base_url;
+    }
+    let mut model = pick(model_override, &cfg.model);
+    if model.is_empty() && matches!(provider.as_str(), "siliconflow" | "deepseek" | "moonshot" | "openai" | "custom") {
+        model = crate::settings::default_provider_config(&provider).model;
+    }
     let target_lang = match target_override {
         Some(v) if !v.trim().is_empty() => v.trim().to_string(),
         _ => saved.target_lang.clone(),
@@ -392,7 +423,9 @@ fn resolve_params(
         saved.timeout_secs.clamp(5, 180)
     };
     Ok(Params {
+        provider,
         api_key,
+        app_id,
         base_url,
         model,
         target_lang,
@@ -408,20 +441,24 @@ pub async fn translate_with_progress(
     progress: &ProgressFn,
     delta: &DeltaFn,
 ) -> Result<String, String> {
-    translate_full(text, None, None, None, None, Some(progress), Some(delta)).await
+    translate_full(text, None, None, None, None, None, None, Some(progress), Some(delta)).await
 }
 
 /// 可临时覆盖部分参数（“测试翻译”按钮使用，不会写入设置）
 pub async fn translate_with(
     text: &str,
+    provider_override: Option<&str>,
     api_key_override: Option<&str>,
+    app_id_override: Option<&str>,
     base_url_override: Option<&str>,
     model_override: Option<&str>,
     target_override: Option<&str>,
 ) -> Result<String, String> {
     translate_full(
         text,
+        provider_override,
         api_key_override,
+        app_id_override,
         base_url_override,
         model_override,
         target_override,
@@ -433,7 +470,9 @@ pub async fn translate_with(
 
 async fn translate_full(
     text: &str,
+    provider_override: Option<&str>,
     api_key_override: Option<&str>,
+    app_id_override: Option<&str>,
     base_url_override: Option<&str>,
     model_override: Option<&str>,
     target_override: Option<&str>,
@@ -445,11 +484,19 @@ async fn translate_full(
         return Err("没有可翻译的文本".into());
     }
     let total_chars = text.chars().count();
-    let p = resolve_params(api_key_override, base_url_override, model_override, target_override)?;
+    let p = resolve_params(
+        provider_override,
+        api_key_override,
+        app_id_override,
+        base_url_override,
+        model_override,
+        target_override,
+    )?;
     let terms: Vec<String> = p.glossary.iter().filter_map(|l| normalize_glossary_line(l)).collect();
 
     let cache_key = format!(
-        "{}\n{}\n{}\n{}\n{}\nchunk={}",
+        "{}\n{}\n{}\n{}\n{}\n{}\nchunk={}",
+        p.provider,
         p.base_url,
         p.model,
         p.target_lang,
@@ -468,7 +515,13 @@ async fn translate_full(
         return Ok(hit);
     }
 
-    let chunks = split_text(text, p.chunk_chars);
+    let hard_limit = provider_hard_limit(&p.provider);
+    let effective_chunk_chars = if hard_limit > 0 {
+        if p.chunk_chars > 0 { p.chunk_chars.min(hard_limit) } else { hard_limit }
+    } else {
+        p.chunk_chars
+    };
+    let chunks = split_text(text, effective_chunk_chars);
     let total = chunks.len();
     if let Some(cb) = progress {
         cb(0, total);
@@ -509,6 +562,96 @@ async fn translate_full(
     Ok(final_text)
 }
 
+/// 各平台单次请求的安全字数上限；0 表示不额外限制（由分段设置/模型上下文决定）
+fn provider_hard_limit(provider: &str) -> usize {
+    match provider {
+        "deepl" => 5000,
+        "baidu" => 800,
+        "youdao" => 2000,
+        "azure" => 10000,
+        "mymemory" => 140,
+        "googlefree" => 1000,
+        _ => 0,
+    }
+}
+
+fn is_llm_provider(provider: &str) -> bool {
+    matches!(
+        provider,
+        "siliconflow" | "deepseek" | "moonshot" | "openai" | "custom"
+    )
+}
+
+fn simple_lang(code: &str) -> &'static str {
+    match code {
+        "zh" => "zh-CN",
+        "en" => "en",
+        "ja" => "ja",
+        "ko" => "ko",
+        "fr" => "fr",
+        "de" => "de",
+        "es" => "es",
+        "ru" => "ru",
+        _ => "zh-CN",
+    }
+}
+
+fn deepl_lang(code: &str) -> &'static str {
+    match code {
+        "zh" => "ZH-HANS",
+        "en" => "EN-US",
+        "ja" => "JA",
+        "ko" => "KO",
+        "fr" => "FR",
+        "de" => "DE",
+        "es" => "ES",
+        "ru" => "RU",
+        _ => "ZH-HANS",
+    }
+}
+
+fn baidu_lang(code: &str) -> &'static str {
+    match code {
+        "zh" => "zh",
+        "en" => "en",
+        "ja" => "jp",
+        "ko" => "kor",
+        "fr" => "fra",
+        "de" => "de",
+        "es" => "spa",
+        "ru" => "ru",
+        _ => "zh",
+    }
+}
+
+fn youdao_lang(code: &str) -> &'static str {
+    match code {
+        "zh" => "zh-CHS",
+        "en" => "en",
+        "ja" => "ja",
+        "ko" => "ko",
+        "fr" => "fr",
+        "de" => "de",
+        "es" => "es",
+        "ru" => "ru",
+        _ => "zh-CHS",
+    }
+}
+
+fn azure_lang(code: &str) -> &'static str {
+    match code {
+        "zh" => "zh-Hans",
+        "en" => "en",
+        "ja" => "ja",
+        "ko" => "ko",
+        "fr" => "fr",
+        "de" => "de",
+        "es" => "es",
+        "ru" => "ru",
+        _ => "zh-Hans",
+    }
+}
+
 async fn translate_once(
     query: &str,
     p: &Params,
@@ -517,6 +660,21 @@ async fn translate_once(
 ) -> Result<(String, bool), String> {
     let has_cjk = query.chars().any(is_cjk);
     let target = target_code(&p.target_lang, has_cjk).to_string();
+    if !is_llm_provider(&p.provider) {
+        let text = match p.provider.as_str() {
+            "deepl" => request_deepl(query, p, &target).await?,
+            "baidu" => request_baidu(query, p, &target).await?,
+            "youdao" => request_youdao(query, p, &target).await?,
+            "azure" => request_azure(query, p, &target).await?,
+            "mymemory" => request_mymemory(query, p, &target).await?,
+            "googlefree" => request_google_free(query, p, &target).await?,
+            other => return Err(format!("不支持的翻译平台：{other}")),
+        };
+        if let Some(cb) = delta {
+            cb(&text);
+        }
+        return Ok((text, false));
+    }
     let short_mode = terms.is_empty()
         && is_short_segment(query)
         && ((target == "zh" && !has_cjk) || (target == "en" && has_cjk));
@@ -564,10 +722,12 @@ async fn request_model(
     delta: Option<&DeltaFn>,
 ) -> Result<(String, bool), String> {
     let client = http_client()?;
+    let provider_name = crate::settings::provider_name(&p.provider);
     let url = format!("{}/chat/completions", p.base_url);
     let input_chars = query.chars().count();
     crate::debug_log(format!(
-        "translate: start model={} url={} chars={} target={} max_tokens={} temp={} stream={}",
+        "translate: start provider={} model={} url={} chars={} target={} max_tokens={} temp={} stream={}",
+        p.provider,
         p.model,
         url,
         input_chars,
@@ -605,18 +765,27 @@ async fn request_model(
         }
         Err(e) => {
             crate::debug_log(format!(
-                "translate: request error after {} ms: {e}",
+                "translate: provider={} request error after {} ms: {e}",
+                p.provider,
                 started.elapsed().as_millis()
             ));
             if e.is_timeout() {
                 return Err(format!(
-                    "请求硅基流动超时（{} 秒），请检查网络后重试",
+                    "请求{provider_name}超时（{} 秒），请检查网络后重试",
                     p.timeout_secs
                 ));
             } else if e.is_connect() {
-                return Err("无法连接硅基流动（api.siliconflow.cn），请检查网络或代理设置".to_string());
+                let host = p
+                    .base_url
+                    .split("://")
+                    .nth(1)
+                    .and_then(|s| s.split('/').next())
+                    .unwrap_or(&p.base_url);
+                return Err(format!(
+                    "无法连接{provider_name}（{host}），请检查网络或代理设置"
+                ));
             } else {
-                return Err(format!("请求硅基流动失败：{e}"));
+                return Err(format!("请求{provider_name}失败：{e}"));
             }
         }
     };
@@ -626,8 +795,9 @@ async fn request_model(
         let raw = resp
             .text()
             .await
-            .map_err(|e| format!("读取硅基流动响应失败：{e}"))?;
+            .map_err(|e| format!("读取{provider_name}响应失败：{e}"))?;
         return Err(http_error_message(
+            provider_name,
             status.as_u16(),
             &extract_error(&raw),
             &p.model,
@@ -635,18 +805,18 @@ async fn request_model(
     }
 
     if let Some(cb) = delta {
-        return read_stream(resp, cb, started).await;
+        return read_stream(resp, cb, started, provider_name).await;
     }
     let raw = resp
         .text()
         .await
-        .map_err(|e| format!("读取硅基流动响应失败：{e}"))?;
+        .map_err(|e| format!("读取{provider_name}响应失败：{e}"))?;
 
     let value: Value = serde_json::from_str(&raw)
-        .map_err(|_| "硅基流动返回了无法解析的数据".to_string())?;
+        .map_err(|_| format!("{provider_name}返回了无法解析的数据"))?;
     let choice = value
         .pointer("/choices/0")
-        .ok_or_else(|| "硅基流动响应中没有 choices".to_string())?;
+        .ok_or_else(|| format!("{provider_name}响应中没有 choices"))?;
     let content = choice
         .pointer("/message/content")
         .and_then(|x| x.as_str())
@@ -654,7 +824,7 @@ async fn request_model(
         .trim()
         .to_string();
     if content.is_empty() {
-        return Err("模型没有返回译文".into());
+        return Err(format!("{provider_name}没有返回译文"));
     }
     let hit_length_limit = choice.get("finish_reason").and_then(|x| x.as_str()) == Some("length");
     crate::debug_log(format!(
@@ -672,6 +842,7 @@ async fn read_stream(
     mut resp: reqwest::Response,
     cb: &DeltaFn,
     started: Instant,
+    provider_name: &str,
 ) -> Result<(String, bool), String> {
     let mut buffer = String::new();
     let mut content = String::new();
@@ -717,7 +888,7 @@ async fn read_stream(
                     .get("message")
                     .and_then(|x| x.as_str())
                     .unwrap_or("流式响应返回错误");
-                return Err(format!("硅基流动流式响应错误：{msg}"));
+                return Err(format!("{provider_name}流式响应错误：{msg}"));
             }
             if let Some(choice) = value.pointer("/choices/0") {
                 if let Some(part) = choice
@@ -738,7 +909,7 @@ async fn read_stream(
 
     let trimmed = content.trim().to_string();
     if trimmed.is_empty() {
-        return Err("模型没有返回译文".into());
+        return Err(format!("{provider_name}没有返回译文"));
     }
     let hit_length_limit = finish_reason.as_deref() == Some("length");
     crate::debug_log(format!(
@@ -771,27 +942,430 @@ fn extract_error(body: &str) -> String {
     }
 }
 
-fn http_error_message(code: u16, detail: &str, model: &str) -> String {
+fn http_error_message(provider: &str, code: u16, detail: &str, model: &str) -> String {
     let suffix = if detail.is_empty() || detail == "无详细信息" {
         String::new()
     } else {
         format!("：{detail}")
     };
     match code {
-        400 => format!("硅基流动拒绝了请求（HTTP 400）{suffix}"),
-        401 => "硅基流动 API Key 无效或已失效（HTTP 401），请到「设置 → 翻译」检查 api_key".to_string(),
-        402 => format!("硅基流动账户余额不足（HTTP 402）{suffix}"),
-        403 => format!("硅基流动拒绝访问（HTTP 403）{suffix}"),
-        404 => format!("接口地址或模型不可用（HTTP 404，模型 {model}）{suffix}"),
+        400 => format!("{provider}拒绝了请求（HTTP 400）{suffix}"),
+        401 => format!("{provider} 密钥无效或已失效（HTTP 401），请到「设置 → 翻译 → {provider}」检查密钥"),
+        402 => format!("{provider}账户余额不足（HTTP 402）{suffix}"),
+        403 => format!("{provider}拒绝访问（HTTP 403）{suffix}"),
+        404 => {
+            if model.trim().is_empty() {
+                format!("{provider}接口地址不可用（HTTP 404）{suffix}")
+            } else {
+                format!("接口地址或模型不可用（HTTP 404，模型 {model}）{suffix}")
+            }
+        }
         429 => format!("请求过于频繁或额度受限（HTTP 429）{suffix}"),
-        500..=599 => format!("硅基流动服务暂时不可用（HTTP {code}）{suffix}"),
-        _ => format!("硅基流动返回错误（HTTP {code}）{suffix}"),
+        500..=599 => format!("{provider}服务暂时不可用（HTTP {code}）{suffix}"),
+        _ => format!("{provider}返回错误（HTTP {code}）{suffix}"),
     }
+}
+
+fn now_millis() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0)
+}
+
+fn sha256_hex(data: &[u8]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(data);
+    hasher
+        .finalize()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// 纯 Rust MD5（仅用于百度翻译 v1 标准接口的 sign 参数）
+fn md5_hex(data: &[u8]) -> String {
+    const S: [u32; 64] = [
+        7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+        5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+        4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+        6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21,
+    ];
+    const K: [u32; 64] = [
+        0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+        0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+        0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+        0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+        0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+        0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+        0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+        0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391,
+    ];
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let mut msg = data.to_vec();
+    msg.push(0x80);
+    while msg.len() % 64 != 56 {
+        msg.push(0);
+    }
+    msg.extend_from_slice(&bit_len.to_le_bytes());
+    let (mut a0, mut b0, mut c0, mut d0) =
+        (0x67452301u32, 0xefcdab89u32, 0x98badcfeu32, 0x10325476u32);
+    for chunk in msg.chunks_exact(64) {
+        let mut m = [0u32; 16];
+        for i in 0..16 {
+            m[i] = u32::from_le_bytes([chunk[4 * i], chunk[4 * i + 1], chunk[4 * i + 2], chunk[4 * i + 3]]);
+        }
+        let (mut a, mut b, mut c, mut d) = (a0, b0, c0, d0);
+        for i in 0..64 {
+            let (f, g) = match i {
+                0..=15 => ((b & c) | (!b & d), i),
+                16..=31 => ((d & b) | (!d & c), (5 * i + 1) % 16),
+                32..=47 => (b ^ c ^ d, (3 * i + 5) % 16),
+                _ => (c ^ (b | !d), (7 * i) % 16),
+            };
+            let old_d = d;
+            d = c;
+            c = b;
+            let sum = a
+                .wrapping_add(f)
+                .wrapping_add(K[i])
+                .wrapping_add(m[g]);
+            b = b.wrapping_add(sum.rotate_left(S[i]));
+            a = old_d;
+        }
+        a0 = a0.wrapping_add(a);
+        b0 = b0.wrapping_add(b);
+        c0 = c0.wrapping_add(c);
+        d0 = d0.wrapping_add(d);
+    }
+    let mut out = String::with_capacity(32);
+    for word in [a0, b0, c0, d0] {
+        for byte in word.to_le_bytes() {
+            out.push_str(&format!("{byte:02x}"));
+        }
+    }
+    out
+}
+
+async fn send_provider_request(
+    rb: reqwest::RequestBuilder,
+    p: &Params,
+    name: &str,
+    url_for_error: &str,
+) -> Result<reqwest::Response, String> {
+    let started = Instant::now();
+    match rb
+        .timeout(Duration::from_secs(p.timeout_secs))
+        .send()
+        .await
+    {
+        Ok(resp) => {
+            crate::debug_log(format!(
+                "translate: provider={} status={} in {} ms",
+                p.provider,
+                resp.status().as_u16(),
+                started.elapsed().as_millis()
+            ));
+            Ok(resp)
+        }
+        Err(e) => {
+            crate::debug_log(format!(
+                "translate: provider={} request error after {} ms: {e}",
+                p.provider,
+                started.elapsed().as_millis()
+            ));
+            if e.is_timeout() {
+                Err(format!("请求{name}超时（{} 秒），请检查网络后重试", p.timeout_secs))
+            } else if e.is_connect() {
+                let host = url_for_error
+                    .split("://")
+                    .nth(1)
+                    .and_then(|s| s.split('/').next())
+                    .unwrap_or(url_for_error);
+                Err(format!("无法连接{name}（{host}），请检查网络或代理设置"))
+            } else {
+                Err(format!("请求{name}失败：{e}"))
+            }
+        }
+    }
+}
+
+async fn provider_json(resp: reqwest::Response, p: &Params, name: &str) -> Result<Value, String> {
+    let status = resp.status();
+    let raw = resp
+        .text()
+        .await
+        .map_err(|e| format!("读取{name}响应失败：{e}"))?;
+    if !status.is_success() {
+        return Err(http_error_message(
+            name,
+            status.as_u16(),
+            &extract_error(&raw),
+            &p.model,
+        ));
+    }
+    serde_json::from_str(&raw).map_err(|_| format!("{name}返回了无法解析的数据：{}", raw.chars().take(120).collect::<String>()))
+}
+
+async fn request_deepl(query: &str, p: &Params, target: &str) -> Result<String, String> {
+    let client = http_client()?;
+    let key = p.api_key.trim();
+    let url = if key.ends_with(":fx") {
+        "https://api-free.deepl.com/v2/translate"
+    } else {
+        "https://api.deepl.com/v2/translate"
+    };
+    let body = format!(
+        "text={}&target_lang={}",
+        urlencoding::encode(query),
+        deepl_lang(target)
+    );
+    crate::debug_log(format!("translate: start provider=deepl chars={} target={target}", query.chars().count()));
+    let resp = send_provider_request(
+        client
+            .post(url)
+            .header("Authorization", format!("DeepL-Auth-Key {key}"))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(body),
+        p,
+        "DeepL",
+        url,
+    )
+    .await?;
+    let value = provider_json(resp, p, "DeepL").await?;
+    let text = value
+        .pointer("/translations/0/text")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if text.is_empty() {
+        return Err("DeepL 没有返回译文".into());
+    }
+    Ok(text)
+}
+
+async fn request_azure(query: &str, p: &Params, target: &str) -> Result<String, String> {
+    let client = http_client()?;
+    let url = format!(
+        "https://api.cognitive.microsofttranslator.com/translate?api-version=3.0&to={}",
+        azure_lang(target)
+    );
+    crate::debug_log(format!("translate: start provider=azure chars={} target={target}", query.chars().count()));
+    let mut rb = client
+        .post(&url)
+        .header("Content-Type", "application/json")
+        .header("Ocp-Apim-Subscription-Key", p.api_key.trim())
+        .body(json!([{ "Text": query }]).to_string());
+    let region = p.app_id.trim();
+    if !region.is_empty() {
+        rb = rb.header("Ocp-Apim-Subscription-Region", region);
+    }
+    let resp = send_provider_request(rb, p, "微软翻译", &url).await?;
+    let value = provider_json(resp, p, "微软翻译").await?;
+    let text = value
+        .pointer("/0/translations/0/text")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if text.is_empty() {
+        return Err("微软翻译没有返回译文".into());
+    }
+    Ok(text)
+}
+
+async fn request_baidu(query: &str, p: &Params, target: &str) -> Result<String, String> {
+    let client = http_client()?;
+    let url = "https://fanyi-api.baidu.com/api/trans/vip/translate";
+    let salt = now_millis().to_string();
+    let sign = md5_hex(format!("{}{}{}{}", p.app_id, query, salt, p.api_key).as_bytes());
+    let body = format!(
+        "q={}&from=auto&to={}&appid={}&salt={}&sign={}",
+        urlencoding::encode(query),
+        baidu_lang(target),
+        urlencoding::encode(&p.app_id),
+        urlencoding::encode(&salt),
+        sign
+    );
+    crate::debug_log(format!("translate: start provider=baidu chars={} target={target}", query.chars().count()));
+    let resp = send_provider_request(
+        client
+            .post(url)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(body),
+        p,
+        "百度翻译",
+        url,
+    )
+    .await?;
+    let value = provider_json(resp, p, "百度翻译").await?;
+    let code = value.get("error_code").and_then(|v| v.as_str()).unwrap_or("0");
+    if code != "0" && code != "52000" {
+        let msg = value.get("error_msg").and_then(|v| v.as_str()).unwrap_or("未知错误");
+        return Err(format!("百度翻译返回错误（{code}）：{msg}"));
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(arr) = value.get("trans_result").and_then(|v| v.as_array()) {
+        for item in arr {
+            if let Some(dst) = item.get("dst").and_then(|v| v.as_str()) {
+                parts.push(dst.to_string());
+            }
+        }
+    }
+    if parts.is_empty() {
+        return Err("百度翻译没有返回译文".into());
+    }
+    Ok(parts.join("\n"))
+}
+
+async fn request_youdao(query: &str, p: &Params, target: &str) -> Result<String, String> {
+    let client = http_client()?;
+    let url = "https://openapi.youdao.com/api";
+    let ms = now_millis();
+    let salt = ms.to_string();
+    let curtime = (ms / 1000).to_string();
+    let chars: Vec<char> = query.chars().collect();
+    let input = if chars.len() <= 20 {
+        query.to_string()
+    } else {
+        let first: String = chars[..10].iter().collect();
+        let last: String = chars[chars.len() - 10..].iter().collect();
+        format!("{first}{}{last}", chars.len())
+    };
+    let sign = sha256_hex(format!("{}{}{}{}{}", p.app_id, input, salt, curtime, p.api_key).as_bytes());
+    let body = format!(
+        "q={}&from=auto&to={}&appKey={}&salt={}&sign={}&signType=v3&curtime={}",
+        urlencoding::encode(query),
+        youdao_lang(target),
+        urlencoding::encode(&p.app_id),
+        urlencoding::encode(&salt),
+        sign,
+        urlencoding::encode(&curtime)
+    );
+    crate::debug_log(format!("translate: start provider=youdao chars={} target={target}", chars.len()));
+    let resp = send_provider_request(
+        client
+            .post(url)
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .body(body),
+        p,
+        "有道翻译",
+        url,
+    )
+    .await?;
+    let value = provider_json(resp, p, "有道翻译").await?;
+    let code = value.get("errorCode").and_then(|v| v.as_str()).unwrap_or("0");
+    if code != "0" {
+        let msg = value.get("msg").and_then(|v| v.as_str()).unwrap_or("");
+        return Err(if msg.is_empty() {
+            format!("有道翻译返回错误（{code}）")
+        } else {
+            format!("有道翻译返回错误（{code}）：{msg}")
+        });
+    }
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(arr) = value.get("translation").and_then(|v| v.as_array()) {
+        for item in arr {
+            if let Some(text) = item.as_str() {
+                parts.push(text.to_string());
+            }
+        }
+    }
+    if parts.is_empty() {
+        return Err("有道翻译没有返回译文".into());
+    }
+    Ok(parts.join("\n"))
+}
+
+fn html_unescape_basic(input: &str) -> String {
+    input
+        .replace("&quot;", "\"")
+        .replace("&#39;", "'")
+        .replace("&#x27;", "'")
+        .replace("&apos;", "'")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+}
+
+async fn request_mymemory(query: &str, p: &Params, target: &str) -> Result<String, String> {
+    let client = http_client()?;
+    let source = if query.chars().any(is_cjk) { "zh-CN" } else { "en" };
+    let langpair = format!("{source}|{}", simple_lang(target));
+    let url = format!(
+        "https://api.mymemory.translated.net/get?q={}&langpair={}",
+        urlencoding::encode(query),
+        urlencoding::encode(&langpair)
+    );
+    crate::debug_log(format!("translate: start provider=mymemory chars={} target={target}", query.chars().count()));
+    let resp = send_provider_request(client.get(&url), p, "MyMemory", &url).await?;
+    let value = provider_json(resp, p, "MyMemory").await?;
+    let status_num = value
+        .get("responseStatus")
+        .and_then(|v| v.as_u64().or_else(|| v.as_str().and_then(|s| s.parse::<u64>().ok())))
+        .unwrap_or(200);
+    if value.get("quotaFinished").and_then(|v| v.as_bool()) == Some(true) {
+        return Err("MyMemory 今日免费额度已用完，请明天再试或切换其他翻译平台".into());
+    }
+    let translated = value
+        .pointer("/responseData/translatedText")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if status_num != 200 || translated.is_empty() {
+        let detail = value.get("responseDetails").and_then(|v| v.as_str()).unwrap_or("");
+        return Err(format!("MyMemory 翻译失败（{status_num}）：{detail}"));
+    }
+    Ok(html_unescape_basic(&translated))
+}
+
+async fn request_google_free(query: &str, p: &Params, target: &str) -> Result<String, String> {
+    let client = http_client()?;
+    let url = format!(
+        "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl={}&dt=t&q={}",
+        simple_lang(target),
+        urlencoding::encode(query)
+    );
+    crate::debug_log(format!("translate: start provider=googlefree chars={} target={target}", query.chars().count()));
+    let resp = send_provider_request(
+        client.get(&url).header("Accept", "application/json"),
+        p,
+        "谷歌翻译",
+        &url,
+    )
+    .await?;
+    let value = provider_json(resp, p, "谷歌翻译").await?;
+    let mut out = String::new();
+    if let Some(arr) = value.get(0).and_then(|v| v.as_array()) {
+        for item in arr {
+            if let Some(seg) = item.get(0).and_then(|v| v.as_str()) {
+                out.push_str(seg);
+            }
+        }
+    }
+    let out = out.trim().to_string();
+    if out.is_empty() {
+        return Err("谷歌翻译没有返回译文".into());
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{clean_short_translation, is_short_segment, short_output_bad, split_text};
+    use super::{clean_short_translation, is_short_segment, md5_hex, sha256_hex, short_output_bad, split_text};
+
+    #[test]
+    fn md5_matches_standard_vectors() {
+        assert_eq!(md5_hex(b""), "d41d8cd98f00b204e9800998ecf8427e");
+        assert_eq!(md5_hex(b"abc"), "900150983cd24fb0d6963f7d28e17f72");
+    }
+
+    #[test]
+    fn sha256_matches_standard_vector() {
+        assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
 
     #[test]
     fn unlimited_keeps_whole_text_in_one_request() {
