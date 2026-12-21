@@ -4,7 +4,7 @@
 
 [![GitHub](https://img.shields.io/badge/GitHub-TinyAII%2FSelectionCard-181717?logo=github)](https://github.com/TinyAII/SelectionCard)
 [![Gitee](https://img.shields.io/badge/Gitee-ctsq%2FSelectionCard-C71D23?logo=gitee)](https://gitee.com/ctsq/SelectionCard)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
 - GitHub：<https://github.com/TinyAII/SelectionCard>
 - Gitee：<https://gitee.com/ctsq/SelectionCard>
@@ -191,7 +191,7 @@ GET https://bump.tinyaii.cn/api/v1/check
 ## 目录结构
 
 ```text
-LICENSE                      MIT
+LICENSE                      GPL-3.0（GNU General Public License v3.0）
 latest.json                  旧版客户端兼容清单（同步到 v2.8.0）
 src/
     index.html / main.js                 卡片前端（动作条、拖动、流式打字机、固定/复制/朗读/配色切换）
@@ -252,6 +252,6 @@ scripts/dev/        开发自测脚本
 
 ## 开源与贡献
 
-- 许可证：[MIT](LICENSE)。
+- 许可证：[GPL-3.0](LICENSE)（GNU General Public License v3.0；SPDX：`GPL-3.0-only`）。分发或修改本项目时请遵循 GPLv3 条款，并保留版权与许可证声明。
 - 欢迎 Issue / PR；提交前请确保不包含任何真实 API Key（硅基流动 Key、BumpAPI `bp_` 管理密钥、GitHub/Gitee 访问令牌）、`secret.dat`、个人路径或构建产物。
 - 欢迎通过 GitHub/Gitee Releases 下载；版本更新由 BumpAPI 统一分发。
