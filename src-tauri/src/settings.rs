@@ -33,6 +33,14 @@ pub const TRANSLATE_PROVIDERS: [&str; 11] = [
 pub const THEMES: [&str; 3] = ["system", "light", "dark"];
 /// 卡片/设置页配色：mono = 经典黑白（默认），blue = 蓝色渐变
 pub const CARD_COLORS: [&str; 2] = ["mono", "blue"];
+pub const CARD_SCALE_MIN: u16 = 85;
+pub const CARD_SCALE_MAX: u16 = 115;
+pub const CARD_TEXT_SCALE_MIN: u16 = 90;
+pub const CARD_TEXT_SCALE_MAX: u16 = 160;
+pub const CARD_WIDTH_MIN: u16 = 280;
+pub const CARD_WIDTH_MAX: u16 = 520;
+pub const CARD_MAX_HEIGHT_MIN: u16 = 120;
+pub const CARD_MAX_HEIGHT_MAX: u16 = 420;
 pub const TARGET_LANGS: [&str; 9] = ["auto", "zh", "en", "ja", "ko", "fr", "de", "es", "ru"];
 pub const SEARCH_ENGINES: [&str; 3] = ["bing", "baidu", "google"];
 
@@ -118,6 +126,14 @@ pub struct Settings {
     pub theme: String,
     /// 卡片配色：mono（经典黑白，默认）/ blue（蓝色渐变）
     pub card_color: String,
+    /// 卡片整体缩放百分比（85–115，默认 100）
+    pub card_scale: u16,
+    /// 卡片文字缩放百分比（90–160，默认 100）；叠加在整体大小上，只影响文字
+    pub card_text_scale: u16,
+    /// 展开后的翻译面板宽度（280–520 逻辑像素，默认 380）
+    pub card_width: u16,
+    /// 译文显示区域的最大高度（120–420 逻辑像素，默认 200）；超出后卡片内部滚动
+    pub card_max_height: u16,
     /// 当前使用的翻译平台（默认 siliconflow，即原先的免费混元翻译）
     pub translate_provider: String,
     /// 各内置平台的非敏感配置（接口地址、模型、AppID/Region）
@@ -167,6 +183,10 @@ impl Default for Settings {
             prefer_uia: true,
             theme: "system".to_string(),
             card_color: "mono".to_string(),
+            card_scale: 100,
+            card_text_scale: 100,
+            card_width: 380,
+            card_max_height: 200,
             translate_provider: "siliconflow".to_string(),
             provider_configs: BTreeMap::new(),
             target_lang: "auto".to_string(),
@@ -206,6 +226,10 @@ pub struct SettingsView {
     pub prefer_uia: bool,
     pub theme: String,
     pub card_color: String,
+    pub card_scale: u16,
+    pub card_text_scale: u16,
+    pub card_width: u16,
+    pub card_max_height: u16,
     pub translate_provider: String,
     pub providers: BTreeMap<String, ProviderView>,
     pub target_lang: String,
@@ -333,6 +357,10 @@ pub fn view(s: &Settings) -> SettingsView {
         prefer_uia: s.prefer_uia,
         theme: s.theme.clone(),
         card_color: s.card_color.clone(),
+        card_scale: s.card_scale,
+        card_text_scale: s.card_text_scale,
+        card_width: s.card_width,
+        card_max_height: s.card_max_height,
         translate_provider: active.to_string(),
         providers,
         target_lang: s.target_lang.clone(),
@@ -413,6 +441,12 @@ fn normalize(s: &mut Settings) {
     if !CARD_COLORS.contains(&s.card_color.as_str()) {
         s.card_color = "mono".to_string();
     }
+    s.card_scale = s.card_scale.clamp(CARD_SCALE_MIN, CARD_SCALE_MAX);
+    s.card_text_scale = s
+        .card_text_scale
+        .clamp(CARD_TEXT_SCALE_MIN, CARD_TEXT_SCALE_MAX);
+    s.card_width = s.card_width.clamp(CARD_WIDTH_MIN, CARD_WIDTH_MAX);
+    s.card_max_height = s.card_max_height.clamp(CARD_MAX_HEIGHT_MIN, CARD_MAX_HEIGHT_MAX);
     if !TARGET_LANGS.contains(&s.target_lang.as_str()) {
         s.target_lang = "auto".to_string();
     }
@@ -794,6 +828,44 @@ mod dpapi {
             let bytes = take_blob(output);
             String::from_utf8(bytes).map_err(|_| "解密后的 API Key 不是有效的 UTF-8".to_string())
         }
+    }
+}
+
+#[cfg(test)]
+mod card_layout_tests {
+    use super::*;
+
+    #[test]
+    fn card_layout_defaults_keep_existing_appearance() {
+        let s = Settings::default();
+        assert_eq!(s.card_scale, 100);
+        assert_eq!(s.card_text_scale, 100);
+        assert_eq!(s.card_width, 380);
+        assert_eq!(s.card_max_height, 200);
+    }
+
+    #[test]
+    fn card_layout_is_clamped_on_normalize() {
+        let mut s = Settings::default();
+        s.card_scale = 10;
+        s.card_text_scale = 10;
+        s.card_width = 999;
+        s.card_max_height = 5;
+        normalize(&mut s);
+        assert_eq!(s.card_scale, CARD_SCALE_MIN);
+        assert_eq!(s.card_text_scale, CARD_TEXT_SCALE_MIN);
+        assert_eq!(s.card_width, CARD_WIDTH_MAX);
+        assert_eq!(s.card_max_height, CARD_MAX_HEIGHT_MIN);
+
+        s.card_scale = 240;
+        s.card_text_scale = 500;
+        s.card_width = 1;
+        s.card_max_height = 900;
+        normalize(&mut s);
+        assert_eq!(s.card_scale, CARD_SCALE_MAX);
+        assert_eq!(s.card_text_scale, CARD_TEXT_SCALE_MAX);
+        assert_eq!(s.card_width, CARD_WIDTH_MIN);
+        assert_eq!(s.card_max_height, CARD_MAX_HEIGHT_MAX);
     }
 }
 

@@ -51,6 +51,79 @@ function applyColorScheme(color) {
   if (link && link.getAttribute("href") !== "settings-modern.css") link.setAttribute("href", "settings-modern.css");
 }
 
+// ── 卡片大小与显示长度 ──
+const CARD_LAYOUT_DEFAULTS = { scale: 100, textScale: 100, width: 380, maxHeight: 200 };
+const CARD_LAYOUT_PRESETS = {
+  compact: { scale: 88, width: 320, maxHeight: 150 },
+  standard: { scale: 100, width: 380, maxHeight: 200 },
+  large: { scale: 110, width: 440, maxHeight: 280 },
+};
+
+function clampCardLayoutValue(value, min, max, fallback) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+function normalizeCardLayout(layout) {
+  const src = layout || {};
+  return {
+    scale: clampCardLayoutValue(src.scale, 85, 115, CARD_LAYOUT_DEFAULTS.scale),
+    textScale: clampCardLayoutValue(src.textScale, 90, 160, CARD_LAYOUT_DEFAULTS.textScale),
+    width: clampCardLayoutValue(src.width, 280, 520, CARD_LAYOUT_DEFAULTS.width),
+    maxHeight: clampCardLayoutValue(src.maxHeight, 120, 420, CARD_LAYOUT_DEFAULTS.maxHeight),
+  };
+}
+
+function readCardLayoutInputs() {
+  return normalizeCardLayout({
+    scale: $("card_scale").value,
+    textScale: $("card_text_scale").value,
+    width: $("card_width").value,
+    maxHeight: $("card_max_height").value,
+  });
+}
+
+function paintRangeFill(input) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const value = Number(input.value);
+  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  input.style.setProperty("--fill", `${Math.min(100, Math.max(0, pct)).toFixed(2)}%`);
+}
+
+function renderCardLayoutUI() {
+  const layout = readCardLayoutInputs();
+  $("card_scale_val").textContent = `${layout.scale}%`;
+  $("card_text_scale_val").textContent = `${layout.textScale}%`;
+  $("card_width_val").textContent = `${layout.width} px`;
+  $("card_max_height_val").textContent = `${layout.maxHeight} px`;
+  paintRangeFill($("card_scale"));
+  paintRangeFill($("card_text_scale"));
+  paintRangeFill($("card_width"));
+  paintRangeFill($("card_max_height"));
+  const matched = Object.keys(CARD_LAYOUT_PRESETS).find((key) => {
+    const preset = CARD_LAYOUT_PRESETS[key];
+    return (
+      preset.scale === layout.scale &&
+      preset.width === layout.width &&
+      preset.maxHeight === layout.maxHeight
+    );
+  });
+  document.querySelectorAll("[data-card-preset]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.cardPreset === matched);
+  });
+  $("card-preset-custom").classList.toggle("hidden", !!matched);
+}
+
+function setCardLayoutControls(layout) {
+  const next = normalizeCardLayout(layout);
+  $("card_scale").value = next.scale;
+  $("card_text_scale").value = next.textScale;
+  $("card_width").value = next.width;
+  $("card_max_height").value = next.maxHeight;
+  renderCardLayoutUI();
+}
+
 // ── 翻译平台元数据与独立配置状态 ──
 const PROVIDER_META = [
   {
@@ -659,6 +732,12 @@ function populate(view) {
   const cardColor = view.card_color === "blue" ? "blue" : "mono";
   $("card_color").value = cardColor;
   applyColorScheme(cardColor);
+  setCardLayoutControls({
+    scale: view.card_scale,
+    textScale: view.card_text_scale,
+    width: view.card_width,
+    maxHeight: view.card_max_height,
+  });
   $("search_engine").value = view.search_engine;
   $("autostart").checked = !!view.autostart;
   $("blacklist").value = (view.blacklist || []).join("\n");
@@ -732,6 +811,10 @@ function collectUpdate() {
     prefer_uia: $("prefer_uia").checked,
     theme: $("theme").value,
     card_color: $("card_color").value,
+    card_scale: readCardLayoutInputs().scale,
+    card_text_scale: readCardLayoutInputs().textScale,
+    card_width: readCardLayoutInputs().width,
+    card_max_height: readCardLayoutInputs().maxHeight,
     target_lang: $("target_lang").value,
     search_engine: $("search_engine").value,
     glossary: $("glossary")
@@ -777,6 +860,27 @@ $("content").addEventListener("change", markDirty);
 
 $("card_color").addEventListener("change", () => {
   applyColorScheme($("card_color").value);
+  markDirty();
+});
+
+["card_scale", "card_text_scale", "card_width", "card_max_height"].forEach((id) => {
+  $(id).addEventListener("input", () => {
+    renderCardLayoutUI();
+    markDirty();
+  });
+});
+
+document.querySelectorAll("[data-card-preset]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const preset = CARD_LAYOUT_PRESETS[btn.dataset.cardPreset];
+    if (!preset) return;
+    setCardLayoutControls({ ...readCardLayoutInputs(), ...preset });
+    markDirty();
+  });
+});
+
+$("btn-reset-card-layout").addEventListener("click", () => {
+  setCardLayoutControls(CARD_LAYOUT_DEFAULTS);
   markDirty();
 });
 

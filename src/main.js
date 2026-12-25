@@ -201,10 +201,41 @@ function applyColorScheme(color) {
   else delete document.documentElement.dataset.color;
 }
 
+const CARD_LAYOUT_DEFAULTS = { scale: 100, textScale: 100, width: 380, maxHeight: 200 };
+
+function clampCardLayoutNumber(value, min, max, fallback) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+function applyCardLayout(next) {
+  const scale = clampCardLayoutNumber(next.card_scale, 85, 115, CARD_LAYOUT_DEFAULTS.scale);
+  const textScale = clampCardLayoutNumber(
+    next.card_text_scale,
+    90,
+    160,
+    CARD_LAYOUT_DEFAULTS.textScale
+  );
+  const width = clampCardLayoutNumber(next.card_width, 280, 520, CARD_LAYOUT_DEFAULTS.width);
+  const maxHeight = clampCardLayoutNumber(
+    next.card_max_height,
+    120,
+    420,
+    CARD_LAYOUT_DEFAULTS.maxHeight
+  );
+  const style = document.documentElement.style;
+  style.setProperty("--card-scale", String(scale / 100));
+  style.setProperty("--card-text-scale", String(textScale / 100));
+  style.setProperty("--card-font-scale", ((scale / 100) * (textScale / 100)).toFixed(4));
+  style.setProperty("--card-width", `${width}px`);
+  style.setProperty("--card-max-height", `${maxHeight}px`);
+}
+
 function applySettings(next) {
   if (!next) return;
   settings = next;
   applyColorScheme(settings.card_color || "mono");
+  applyCardLayout(settings);
   if (settings.theme === "dark" || settings.theme === "light") {
     document.documentElement.dataset.theme = settings.theme;
   } else {

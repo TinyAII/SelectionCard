@@ -116,6 +116,50 @@
               </label>
             </div>
 
+            <div class="group" id="card-layout-group">
+              <div class="group-title">卡片大小与长度</div>
+              <div class="card-preset-row">
+                <div class="card-preset-text">
+                  <div class="row-title">尺寸预设</div>
+                  <div class="row-desc">选择常用组合，或拖动下方滑杆自定义；默认保持原有大小。</div>
+                </div>
+                <div class="card-preset-controls">
+                  <div class="segmented card-size-presets" role="group" aria-label="卡片尺寸预设">
+                    <button type="button" data-card-preset="compact">紧凑</button>
+                    <button type="button" data-card-preset="standard" class="active">标准</button>
+                    <button type="button" data-card-preset="large">宽松</button>
+                  </div>
+                  <span id="card-preset-custom" class="preset-custom hidden">自定义</span>
+                </div>
+              </div>
+              <div class="card-sliders">
+                <div class="range-row">
+                  <label for="card_scale">整体大小</label>
+                  <input type="range" id="card_scale" min="85" max="115" step="1" value="100" />
+                  <output class="range-value" id="card_scale_val" for="card_scale">100%</output>
+                </div>
+                <div class="range-row">
+                  <label for="card_text_scale">文字大小</label>
+                  <input type="range" id="card_text_scale" min="90" max="160" step="5" value="100" />
+                  <output class="range-value" id="card_text_scale_val" for="card_text_scale">100%</output>
+                </div>
+                <div class="range-row">
+                  <label for="card_width">卡片宽度</label>
+                  <input type="range" id="card_width" min="280" max="520" step="10" value="380" />
+                  <output class="range-value" id="card_width_val" for="card_width">380 px</output>
+                </div>
+                <div class="range-row">
+                  <label for="card_max_height">译文显示长度</label>
+                  <input type="range" id="card_max_height" min="120" max="420" step="10" value="200" />
+                  <output class="range-value" id="card_max_height_val" for="card_max_height">200 px</output>
+                </div>
+              </div>
+              <div class="card-layout-foot">
+                <div class="hint">整体大小同步缩放工具栏高度、按钮与间距；文字大小单独调整工具栏、面板标题和译文正文的字号，最大可放大到 160%，可与整体大小叠加且不改变图标大小。卡片宽度控制展开后的面板宽度，不会小于工具栏所需宽度。译文显示长度只改变可见区域高度，不会截断内容；复制、翻译结果和记录不受影响，超出后可在卡片内滚动。保存并应用后立即生效。</div>
+                <button type="button" class="btn ghost small" id="btn-reset-card-layout">恢复默认</button>
+              </div>
+            </div>
+
             <div class="group">
               <div class="group-title">搜索</div>
               <label class="field inline">
@@ -141,7 +185,7 @@
 
             <div class="group">
               <div class="group-title">应用黑名单</div>
-              <p class="hint">这些进程处于前台时不会取词，每行一个进程名（如 chrome.exe 或 chrome）。本程序自身始终忽略。</p>
+            <p class="hint">这些进程处于前台时不会取词，每行一个进程名（如 chrome.exe 或 chrome）。本程序自身始终忽略；Minecraft Java 版（java.exe / javaw.exe）与基岩版（Minecraft.Windows.exe 等）已内置自动忽略，无需手动填写。</p>
               <textarea id="blacklist" rows="4" placeholder="例：&#10;chrome.exe&#10;Code.exe" spellcheck="false"></textarea>
             </div>
           </section>

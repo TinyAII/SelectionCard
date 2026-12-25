@@ -129,6 +129,14 @@ struct SettingsUpdate {
     #[serde(default)]
     card_color: Option<String>,
     #[serde(default)]
+    card_scale: Option<u16>,
+    #[serde(default)]
+    card_text_scale: Option<u16>,
+    #[serde(default)]
+    card_width: Option<u16>,
+    #[serde(default)]
+    card_max_height: Option<u16>,
+    #[serde(default)]
     translate_provider: Option<String>,
     #[serde(default)]
     provider_configs: Option<std::collections::BTreeMap<String, settings::ProviderConfig>>,
@@ -208,6 +216,46 @@ fn get_card_rect() -> (i32, i32, i32, i32) {
 }
 
 /// 前端布局变化后上报卡片逻辑尺寸；后端同步窗口大小并保持在屏幕可见范围内
+#[cfg(target_os = "windows")]
+fn clamp_card_size_to_work_area(
+    anchor_x: i32,
+    anchor_y: i32,
+    width: f64,
+    height: f64,
+    scale: f64,
+) -> (f64, f64) {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    let scale = if scale > 0.0 { scale } else { 1.0 };
+    unsafe {
+        let monitor = MonitorFromPoint(POINT { x: anchor_x, y: anchor_y }, MONITOR_DEFAULTTONEAREST);
+        let mut info = MONITORINFO {
+            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if GetMonitorInfoW(monitor, &mut info).as_bool() {
+            // position_card 在工作区左右/上下各留 6 逻辑像素
+            let avail_w = ((info.rcWork.right - info.rcWork.left) as f64 / scale - 12.0).max(120.0);
+            let avail_h = ((info.rcWork.bottom - info.rcWork.top) as f64 / scale - 12.0).max(40.0);
+            return (width.min(avail_w), height.min(avail_h));
+        }
+    }
+    (width, height)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn clamp_card_size_to_work_area(
+    _anchor_x: i32,
+    _anchor_y: i32,
+    width: f64,
+    height: f64,
+    _scale: f64,
+) -> (f64, f64) {
+    (width, height)
+}
+
 #[tauri::command]
 fn resize_card(
     window: WebviewWindow,
@@ -217,6 +265,9 @@ fn resize_card(
 ) {
     let w = width.clamp(120.0, 1600.0);
     let h = height.clamp(40.0, 1400.0);
+    let (ax, ay) = *state.anchor.lock().unwrap();
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let (w, h) = clamp_card_size_to_work_area(ax, ay, w, h, scale);
     {
         let mut size = state.size_logical.lock().unwrap();
         *size = (w, h);
@@ -556,6 +607,10 @@ fn save_settings(app: AppHandle, update: SettingsUpdate) -> Result<SettingsView,
     assign!(prefer_uia);
     assign!(theme);
     assign!(card_color);
+    assign!(card_scale);
+    assign!(card_text_scale);
+    assign!(card_width);
+    assign!(card_max_height);
     assign!(translate_provider);
     if let Some(configs) = update.provider_configs {
         s.provider_configs = configs;
@@ -1046,6 +1101,32 @@ fn foreground_process_name() -> Option<String> {
 }
 
 /// 自身进程和黑名单中的进程不触发取词
+/// 内置自动忽略的进程：Java 运行时用于 Minecraft Java 版（含常见第三方启动器），
+/// 以及 Minecraft 基岩版/旧版进程；无需用户手动加入黑名单。
+const BUILTIN_IGNORED_PROCESSES: &[&str] = &[
+    "java.exe",
+    "javaw.exe",
+    "minecraft.windows.exe",
+    "minecraft.exe",
+    "minecraftpreview.windows.exe",
+];
+
+fn process_entry_matches_stem(entry: &str, stem: &str) -> bool {
+    let entry = entry.trim().to_ascii_lowercase();
+    if entry.is_empty() {
+        return false;
+    }
+    entry.strip_suffix(".exe").unwrap_or(&entry) == stem
+}
+
+fn is_builtin_ignored_process(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    let stem = lower.strip_suffix(".exe").unwrap_or(&lower);
+    BUILTIN_IGNORED_PROCESSES
+        .iter()
+        .any(|entry| process_entry_matches_stem(entry, stem))
+}
+
 fn should_ignore_process(name: &str) -> bool {
     let current = settings::get();
     let lower = name.to_ascii_lowercase();
@@ -1056,14 +1137,12 @@ fn should_ignore_process(name: &str) -> bool {
     if !own.is_empty() && lower == own {
         return true;
     }
+    if is_builtin_ignored_process(name) {
+        return true;
+    }
     let stem = lower.strip_suffix(".exe").unwrap_or(&lower);
     for entry in &current.blacklist {
-        let entry = entry.trim().to_ascii_lowercase();
-        if entry.is_empty() {
-            continue;
-        }
-        let entry_stem = entry.strip_suffix(".exe").unwrap_or(&entry);
-        if entry_stem == stem {
+        if process_entry_matches_stem(entry, stem) {
             return true;
         }
     }
@@ -1434,4 +1513,30 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod process_ignore_tests {
+    use super::*;
+
+    #[test]
+    fn minecraft_runtime_processes_are_ignored_automatically() {
+        for name in [
+            "javaw.exe",
+            "java.exe",
+            "JAVA.EXE",
+            "Minecraft.Windows.exe",
+            "Minecraft.exe",
+            "MinecraftPreview.Windows.exe",
+        ] {
+            assert!(is_builtin_ignored_process(name), "{name} should be ignored");
+        }
+    }
+
+    #[test]
+    fn regular_text_apps_are_not_builtin_ignored() {
+        for name in ["chrome.exe", "WINWORD.EXE", "notepad.exe", "Code.exe", "myjava.exe"] {
+            assert!(!is_builtin_ignored_process(name), "{name} should not be ignored");
+        }
+    }
 }
